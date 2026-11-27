@@ -1,0 +1,2519 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Mercado pago" />
+  <meta name="application-name" content="Mercado pago" />
+  <title>Mercado pago</title>
+
+  <!-- Enlaces PWA inyectados dinámicamente al cargar -->
+  <link id="pwa-icon" rel="icon" type="image/png" href="" />
+  <link id="pwa-apple-icon" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest" rel="manifest" href="" />
+
+  <!-- Google Fonts: Inter con fallback nativo para uso 100% offline / WiFi local -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'system-ui', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+      overscroll-behavior: none;
+      -webkit-user-select: none;
+      user-select: none;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, system-ui, sans-serif;
+    }
+
+    input,
+    textarea {
+      -webkit-user-select: text;
+      user-select: text;
+    }
+
+    /* Adaptación nativa móvil (safe areas + pantalla completa sin bordes) */
+    #app-shell {
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    @media (max-width: 480px) {
+      body {
+        background-color: #FFFFFF !important;
+      }
+      #app-shell {
+        max-width: 100% !important;
+        width: 100% !important;
+        min-height: 100dvh !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+      }
+    }
+
+    /* Botón flotante circular amarillo con brillo suave y sparkle */
+    .ai-sparkle-fab {
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #FFF9A6 0%, #FFF159 54%, #FFE600 100%);
+      box-shadow: 0 4px 18px rgba(255, 224, 0, 0.58), inset 0 1px 2px rgba(255, 255, 255, 0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .ai-sparkle-fab:active {
+      transform: scale(0.93);
+    }
+
+    /* Spinner fino de pantalla intermedia (44px, aro ~270deg, 3px, #4654E1) */
+    @keyframes mpSpin {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .mp-loader-spin {
+      animation: mpSpin 0.85s linear infinite;
+    }
+
+    .mp-green-loader-spin {
+      animation: mpSpin 0.45s linear infinite;
+    }
+
+    /* Transiciones de pantallas y bottom sheets */
+    @keyframes screenFadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .screen-animate {
+      animation: screenFadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes sheetSlideUp {
+      from {
+        transform: translateY(100%);
+      }
+      to {
+        transform: translateY(0);
+      }
+    }
+
+    .sheet-animate {
+      animation: sheetSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Animación secuencial del tilde verde en Pantalla 4 */
+    @keyframes greenCirclePop {
+      0% {
+        transform: scale(0.55);
+        opacity: 0;
+      }
+      70% {
+        transform: scale(1.07);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1);
+        opacity: 1;
+      }
+    }
+
+    .green-circle-pop {
+      animation: greenCirclePop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes drawCheckPath {
+      from {
+        stroke-dashoffset: 48;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+
+    .check-stroke-animate {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: drawCheckPath 0.34s cubic-bezier(0.22, 1, 0.36, 1) 0.1s forwards;
+    }
+
+    /* Llenado de izquierda a derecha del botón Transferir */
+    #s3-transfer-fill {
+      width: 0%;
+      transition: none;
+    }
+
+    #s3-transfer-fill.filling {
+      width: 100%;
+      transition: width 0.9s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Ocultar scrollbar manteniendo scroll fluido */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-[#F2F4F8] text-[#111827] antialiased overflow-x-hidden">
+
+  <!-- Contenedor Mobile-First (max-width: 430px centrado en desktop, 100% nativo en celular) -->
+  <div id="app-shell" class="w-full min-h-[100dvh] sm:max-w-[430px] sm:mx-auto sm:shadow-[0_14px_44px_rgba(0,0,0,0.14)] bg-white relative flex flex-col overflow-hidden">
+
+    <!-- =================================================================== -->
+    <!-- PANTALLA DE CARGA INTERMEDIA (ENTRE PANTALLAS 1->2 Y 2->3)          -->
+    <!-- =================================================================== -->
+    <div id="loading-overlay" class="hidden fixed inset-0 sm:absolute z-50 bg-white flex flex-col items-center justify-center">
+      <!-- Aro abierto ~270 grados, diámetro 44px, trazo fino 3px en #4654E1 -->
+      <svg class="w-[44px] h-[44px] mp-loader-spin" viewBox="0 0 44 44" fill="none" aria-label="Cargando">
+        <circle
+          cx="22"
+          cy="22"
+          r="19"
+          stroke="#4654E1"
+          stroke-width="3"
+          stroke-linecap="round"
+          stroke-dasharray="90 36"
+        />
+      </svg>
+
+      <!-- Botón flotante amarillo a la derecha igual a la captura de carga -->
+      <button
+        type="button"
+        data-ai-fab
+        aria-label="Asistente inteligente"
+        class="ai-sparkle-fab absolute right-4 top-[57%]"
+      >
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+          <path d="M11.5 3.5L13.3 9.2L19 11L13.3 12.8L11.5 18.5L9.7 12.8L4 11L9.7 9.2L11.5 3.5Z" fill="#4E5CE6" />
+          <path d="M18.2 4.2L18.9 6.1L20.8 6.8L18.9 7.5L18.2 9.4L17.5 7.5L15.6 6.8L17.5 6.1L18.2 4.2Z" fill="#4E5CE6" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- PANTALLA 1: TRANSFERIR (CONTACTOS Y ALIAS)                          -->
+    <!-- =================================================================== -->
+    <section id="screen-transfer" class="flex flex-col flex-1 min-h-[100dvh] bg-white">
+      <!-- Header superior -->
+      <header class="flex items-center justify-between px-4 pt-3.5 pb-2 bg-white sticky top-0 z-10">
+        <button
+          id="btn-s1-back"
+          type="button"
+          aria-label="Volver"
+          class="w-[40px] h-[40px] rounded-[12px] bg-[#EEF2FF] text-[#2F3FD1] flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+
+        <div class="flex items-center gap-2.5">
+          <!-- Botón Calendario / Agendados -->
+          <button
+            id="btn-s1-calendar"
+            type="button"
+            aria-label="Transferencias agendadas"
+            class="w-[40px] h-[40px] rounded-[12px] bg-[#EEF2FF] text-[#2F3FD1] flex items-center justify-center active:scale-95 transition-transform"
+          >
+            <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" />
+              <path d="M8 3.2v3M16 3.2v3M3.5 9.8h17" stroke-linecap="round" />
+            </svg>
+          </button>
+
+          <!-- Botón 4 cuadraditos con + (abre modal de instalación PWA) -->
+          <button
+            id="btn-s1-add-contact"
+            type="button"
+            aria-label="Instalar como App (PWA)"
+            class="w-[40px] h-[40px] rounded-[12px] bg-[#EEF2FF] text-[#2F3FD1] flex items-center justify-center active:scale-95 transition-transform"
+          >
+            <svg class="w-[20px] h-[20px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+              <rect x="4" y="4" width="6.5" height="6.5" rx="1.6" />
+              <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6" />
+              <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6" />
+              <path d="M16.75 13.75v6M13.75 16.75h6" stroke-linecap="round" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Contenido principal -->
+      <main class="flex-1 px-4 pt-2 pb-8 overflow-y-auto no-scrollbar">
+        <!-- Fila título + selector de moneda -->
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <h1 class="text-[26px] font-bold text-[#111827] tracking-[-0.02em] leading-tight">
+            Transferir
+          </h1>
+
+          <!-- Selector píldora Pesos / Dólares -->
+          <div class="inline-flex items-center border border-[#D9DCE3] rounded-full p-[3px] bg-white">
+            <button
+              id="btn-curr-ars"
+              type="button"
+              class="flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full border-[1.5px] border-[#4654E1] bg-white transition-all"
+            >
+              <svg class="w-[20px] h-[20px] rounded-full shrink-0" viewBox="0 0 24 24">
+                <clipPath id="ar-flag-clip"><circle cx="12" cy="12" r="12" /></clipPath>
+                <g clip-path="url(#ar-flag-clip)">
+                  <rect width="24" height="8" y="0" fill="#74ACDF" />
+                  <rect width="24" height="8" y="8" fill="#FFFFFF" />
+                  <rect width="24" height="8" y="16" fill="#74ACDF" />
+                  <circle cx="12" cy="12" r="2.1" fill="#F6B40E" />
+                </g>
+              </svg>
+              <span id="label-curr-ars" class="text-[13.5px] font-semibold text-[#111827]">Pesos</span>
+            </button>
+
+            <button
+              id="btn-curr-usd"
+              type="button"
+              aria-label="Dólares"
+              class="flex items-center gap-1.5 px-2 py-1 rounded-full border-[1.5px] border-transparent transition-all"
+            >
+              <svg class="w-[20px] h-[20px] rounded-full shrink-0" viewBox="0 0 24 24">
+                <clipPath id="us-flag-clip"><circle cx="12" cy="12" r="12" /></clipPath>
+                <g clip-path="url(#us-flag-clip)">
+                  <rect width="24" height="24" fill="#FFFFFF" />
+                  <rect y="0" width="24" height="2.4" fill="#B22234" />
+                  <rect y="4.8" width="24" height="2.4" fill="#B22234" />
+                  <rect y="9.6" width="24" height="2.4" fill="#B22234" />
+                  <rect y="14.4" width="24" height="2.4" fill="#B22234" />
+                  <rect y="19.2" width="24" height="2.4" fill="#B22234" />
+                  <rect width="12" height="12" fill="#3C3B6E" />
+                  <circle cx="3" cy="3" r="0.8" fill="#FFF" />
+                  <circle cx="6" cy="3" r="0.8" fill="#FFF" />
+                  <circle cx="9" cy="3" r="0.8" fill="#FFF" />
+                  <circle cx="4.5" cy="6" r="0.8" fill="#FFF" />
+                  <circle cx="7.5" cy="6" r="0.8" fill="#FFF" />
+                  <circle cx="3" cy="9" r="0.8" fill="#FFF" />
+                  <circle cx="6" cy="9" r="0.8" fill="#FFF" />
+                  <circle cx="9" cy="9" r="0.8" fill="#FFF" />
+                </g>
+              </svg>
+              <span id="label-curr-usd" class="hidden text-[13.5px] font-semibold text-[#111827]">Dólares</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Input de búsqueda con cámara -->
+        <div class="relative flex items-center w-full h-[50px] rounded-[10px] border-[1.5px] border-[#888C94] focus-within:border-[#4654E1] bg-white px-[14px] transition-colors mb-5">
+          <input
+            id="search-input"
+            type="text"
+            autocomplete="off"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="Alias, CBU/CVU, celular o nombre"
+            class="w-full h-full pr-10 text-[15px] text-[#111827] placeholder:text-[#737780] bg-transparent outline-none"
+          />
+
+          <button
+            id="btn-clear-search"
+            type="button"
+            aria-label="Limpiar búsqueda"
+            class="hidden absolute right-11 w-7 h-7 items-center justify-center rounded-full text-[#666] hover:bg-[#F3F4F6]"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+
+          <button
+            id="btn-camera-scan"
+            type="button"
+            aria-label="Escanear alias o QR"
+            class="absolute right-3 w-8 h-8 flex items-center justify-center text-[#111827] hover:opacity-75"
+          >
+            <svg class="w-[22px] h-[22px]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 8.5A2.5 2.5 0 016.5 6h1.6l1.3-1.8a1.5 1.5 0 011.2-.6h2.8a1.5 1.5 0 011.2.6L15.9 6h1.6A2.5 2.5 0 0120 8.5v8.5a2.5 2.5 0 01-2.5 2.5h-11A2.5 2.5 0 014 17V8.5z" />
+              <circle cx="12" cy="12.5" r="3.2" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Opción directa para transferir a nuevo alias / CBU / CVU -->
+        <div id="custom-alias-card-wrap" class="hidden mb-5">
+          <button
+            id="btn-transfer-custom-alias"
+            type="button"
+            class="w-full flex items-center justify-between gap-3 p-3.5 rounded-[14px] border border-[#4654E1]/30 bg-[#EEF2FF]/65 hover:bg-[#EEF2FF] active:scale-[0.99] transition-all text-left"
+          >
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-[42px] h-[42px] rounded-full border border-[#D8DCE3] bg-white flex items-center justify-center shrink-0 overflow-hidden" id="custom-alias-logo"></div>
+              <div class="min-w-0">
+                <p class="text-[12.5px] font-semibold text-[#4654E1]">Transferir a esta cuenta</p>
+                <p id="custom-alias-preview" class="text-[15px] font-semibold text-[#111827] truncate"></p>
+              </div>
+            </div>
+            <svg class="w-5 h-5 text-[#4654E1] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Sección: Sugeridos -->
+        <div id="section-sugeridos" class="mb-6">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-[17px] font-bold text-[#111827]">Sugeridos</h2>
+            <button
+              id="btn-filter-favorites"
+              type="button"
+              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-[#C6C9D2] bg-white text-[13.5px] font-semibold text-[#111827] active:scale-95 transition-all"
+            >
+              <svg id="fav-filter-icon" class="w-[15px] h-[15px] text-[#333]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 20.5l-1.45-1.32C5.4 14.56 2 11.48 2 7.75 2 4.85 4.28 2.6 7.15 2.6c1.64 0 3.22.77 4.25 1.98a.78.78 0 001.2 0c1.03-1.21 2.61-1.98 4.25-1.98 2.87 0 5.15 2.25 5.15 5.15 0 3.73-3.4 6.81-8.55 11.44L12 20.5z" />
+              </svg>
+              <span id="fav-count-text">3</span>
+            </button>
+          </div>
+          <div id="list-sugeridos" class="space-y-4"></div>
+        </div>
+
+        <!-- Sección: Recientes -->
+        <div id="section-recientes">
+          <h2 class="text-[17px] font-bold text-[#111827] mb-3">Recientes</h2>
+          <div id="list-recientes" class="space-y-4"></div>
+        </div>
+
+        <!-- Estado sin coincidencias -->
+        <div id="empty-search-state" class="hidden py-8 text-center text-[14px] text-[#6B7280]">
+          No encontramos contactos agendados, pero podés transferir tocando la opción de arriba.
+        </div>
+      </main>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANTALLA 2: INGRESÁ EL MONTO                                        -->
+    <!-- =================================================================== -->
+    <section id="screen-amount" class="hidden flex-col flex-1 min-h-[100dvh] bg-white relative">
+      <header class="px-4 pt-3.5 pb-2 bg-white">
+        <button
+          id="btn-s2-back"
+          type="button"
+          aria-label="Volver a contactos"
+          class="w-[40px] h-[40px] rounded-[12px] bg-[#EEF2FF] text-[#2F3FD1] flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+        </button>
+      </header>
+
+      <main class="flex-1 flex flex-col justify-between px-4 pt-2 pb-5">
+        <!-- Parte superior: Título + Destinatario -->
+        <div>
+          <h1 class="text-[24px] font-bold text-[#111827] tracking-[-0.02em] mb-5">
+            Ingresá el monto
+          </h1>
+
+          <div class="flex items-start gap-3">
+            <!-- Logo circular de destinatario 46px -->
+            <div
+              id="s2-bank-logo"
+              class="w-[46px] h-[46px] rounded-full border border-[#D8DCE3] bg-white flex items-center justify-center shrink-0 overflow-hidden"
+            ></div>
+
+            <div class="min-w-0">
+              <p id="s2-recipient-name" class="text-[15px] font-bold text-[#111827] leading-snug break-words">
+                MARIA EUGENIA BRAUN
+              </p>
+              <p id="s2-recipient-alias" class="text-[14px] text-[#374151] leading-snug mt-0.5 break-all">
+                Alias: tubuffet.t2
+              </p>
+              <button
+                id="btn-open-motivo"
+                type="button"
+                class="mt-0.5 inline-flex items-center gap-1 text-[14px] font-semibold text-[#4654E1] hover:opacity-80"
+              >
+                <span id="s2-motivo-label">Motivo: Varios</span>
+                <span aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Zona central-izquierda: Monto + Disponible -->
+        <div class="my-auto pt-10 pb-8">
+          <div id="amount-tap-area" class="flex items-baseline gap-2 cursor-text select-none">
+            <span id="s2-currency-sign" class="text-[46px] font-bold text-[#5C6470] leading-none">$</span>
+            <input
+              id="amount-input"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              value="0"
+              aria-label="Monto a transferir"
+              class="w-full text-[48px] font-bold text-[#5C6470] bg-transparent outline-none caret-[#4654E1] leading-none"
+            />
+          </div>
+
+          <div class="mt-3 flex items-center gap-1.5 text-[14px]">
+            <span class="text-[#5C6470]">Disponible:</span>
+            <span id="s2-available-balance" class="font-semibold text-[#111827]">$ 58.400</span>
+            <button
+              type="button"
+              data-toggle-balance
+              aria-label="Ocultar o mostrar saldo"
+              class="ml-0.5 p-1 text-[#4654E1] hover:opacity-75 flex items-center justify-center"
+            >
+              <span class="balance-eye-icon"></span>
+            </button>
+          </div>
+
+          <p id="s2-balance-error" class="hidden mt-1.5 text-[13px] font-medium text-[#DC2626]">
+            No tenés saldo suficiente en tu cuenta.
+          </p>
+        </div>
+
+        <!-- Parte inferior: Botón flotante amarillo + Chips rápidos + Botón Continuar -->
+        <div class="relative">
+          <button
+            type="button"
+            data-ai-fab
+            aria-label="Asistente inteligente"
+            class="ai-sparkle-fab absolute right-0 -top-[68px] z-10"
+          >
+            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+              <path d="M11.5 3.5L13.3 9.2L19 11L13.3 12.8L11.5 18.5L9.7 12.8L4 11L9.7 9.2L11.5 3.5Z" fill="#4E5CE6" />
+              <path d="M18.2 4.2L18.9 6.1L20.8 6.8L18.9 7.5L18.2 9.4L17.5 7.5L15.6 6.8L17.5 6.1L18.2 4.2Z" fill="#4E5CE6" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-2.5 mb-4">
+            <button
+              type="button"
+              data-quick-chip="2000"
+              class="px-[14px] py-[8px] rounded-[10px] border border-[#9CA3AF] bg-white text-[14px] font-semibold text-[#111827] active:bg-[#EEF2FF] active:border-[#4654E1] transition-colors"
+            >
+              $ 2.000
+            </button>
+            <button
+              type="button"
+              data-quick-chip="2500"
+              class="px-[14px] py-[8px] rounded-[10px] border border-[#9CA3AF] bg-white text-[14px] font-semibold text-[#111827] active:bg-[#EEF2FF] active:border-[#4654E1] transition-colors"
+            >
+              $ 2.500
+            </button>
+            <button
+              type="button"
+              data-quick-chip="3000"
+              class="px-[14px] py-[8px] rounded-[10px] border border-[#9CA3AF] bg-white text-[14px] font-semibold text-[#111827] active:bg-[#EEF2FF] active:border-[#4654E1] transition-colors"
+            >
+              $ 3.000
+            </button>
+          </div>
+
+          <button
+            id="btn-s2-continue"
+            type="button"
+            disabled
+            class="w-full h-[50px] rounded-[12px] font-semibold text-[16px] flex items-center justify-center transition-colors bg-[#D5D8E6] text-[#8E92A4] cursor-not-allowed"
+          >
+            Continuar
+          </button>
+        </div>
+      </main>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANTALLA 3: CONFIRMACIÓN Y TARJETA OSCURA (RÉPLICA EXACTA)          -->
+    <!-- =================================================================== -->
+    <section id="screen-review" class="hidden flex-col flex-1 min-h-[100dvh] bg-white relative">
+      <!-- Tarjeta superior blanca elevada -->
+      <div class="bg-white rounded-b-[20px] shadow-[0_6px_22px_rgba(0,0,0,0.08)] flex-1 flex flex-col justify-between px-4 pt-3.5 pb-5 relative z-10">
+        <div>
+          <button
+            id="btn-s3-back"
+            type="button"
+            aria-label="Volver al monto"
+            class="w-[40px] h-[40px] rounded-[12px] bg-[#EEF2FF] text-[#2F3FD1] flex items-center justify-center active:scale-95 transition-transform mb-4"
+          >
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+            </svg>
+          </button>
+
+          <div class="flex items-center gap-3">
+            <div
+              id="s3-bank-logo"
+              class="w-[46px] h-[46px] rounded-full border border-[#D8DCE3] bg-white flex items-center justify-center shrink-0 overflow-hidden"
+            ></div>
+            <div class="min-w-0">
+              <p id="s3-recipient-name" class="text-[16px] font-bold text-[#111827] leading-snug truncate">
+                Maria Eugenia Braun
+              </p>
+              <p id="s3-recipient-alias" class="text-[14px] text-[#374151] leading-snug truncate">
+                Alias: tubuffet.t2
+              </p>
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-12">
+          <div class="h-px bg-[#E5E7EB] mb-4"></div>
+          <div class="flex items-center justify-between">
+            <span class="text-[18px] font-semibold text-[#111827]">Total</span>
+            <span id="s3-total-amount" class="text-[22px] font-bold text-[#111827] tracking-tight">$ 2.500</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Parte inferior con la Tarjeta Oscura y botón Transferir -->
+      <div class="relative z-20 px-5 pt-6 pb-5 bg-white">
+        <!-- Botón flotante amarillo superpuesto en la esquina superior derecha de la tarjeta -->
+        <button
+          type="button"
+          data-ai-fab
+          aria-label="Asistente inteligente"
+          class="ai-sparkle-fab absolute right-3 -top-[18px] z-30"
+        >
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+            <path d="M11.5 3.5L13.3 9.2L19 11L13.3 12.8L11.5 18.5L9.7 12.8L4 11L9.7 9.2L11.5 3.5Z" fill="#4E5CE6" />
+            <path d="M18.2 4.2L18.9 6.1L20.8 6.8L18.9 7.5L18.2 9.4L17.5 7.5L15.6 6.8L17.5 6.1L18.2 4.2Z" fill="#4E5CE6" />
+          </svg>
+        </button>
+
+        <!-- TARJETA OSCURA MERCADO PAGO (RÉPLICA MILIMÉTRICA) -->
+        <div class="w-full aspect-[1.65/1] bg-[#222831] rounded-[12px] overflow-hidden relative flex flex-col justify-between shadow-[0_8px_22px_rgba(17,24,39,0.22)] select-none">
+          <!-- Marca de agua gigante MER / CADO / PAGO -->
+          <div
+            aria-hidden="true"
+            class="pointer-events-none absolute left-[38%] -top-[6%] flex flex-col text-[74px] sm:text-[78px] font-black leading-[0.84] tracking-[-0.03em] text-white/[0.045] text-left uppercase select-none"
+          >
+            <span>MER</span>
+            <span>CADO</span>
+            <span>PAGO</span>
+          </div>
+
+          <!-- Fila superior: Logo monocromático blanco + Saldo + Ojo -->
+          <div class="flex items-center justify-between px-[18px] pt-[16px] relative z-10">
+            <!-- Logo monocromático blanco del apretón de manos Mercado Pago -->
+            <div id="s3-card-mp-logo" class="w-[48px] h-[34px] flex items-center"></div>
+
+            <!-- Saldo en blanco + ojo interactivo -->
+            <div class="flex items-center gap-2">
+              <span id="s3-card-balance" class="text-[16px] font-bold text-white tracking-tight">$ 58.400</span>
+              <button
+                type="button"
+                data-toggle-balance
+                aria-label="Ocultar o mostrar saldo"
+                class="text-white hover:opacity-80 p-0.5 flex items-center justify-center"
+              >
+                <span class="balance-eye-icon"></span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Parte inferior: Pill DINERO DISPONIBLE + Barra verde Sin comisión -->
+          <div class="flex flex-col relative z-10">
+            <div class="self-end mb-[10px] bg-[#F3F4F6] text-[#5E6672] text-[12px] font-semibold tracking-[0.03em] pl-[18px] pr-[14px] py-[7px] rounded-l-full shadow-sm">
+              DINERO DISPONIBLE
+            </div>
+            <div class="w-full bg-[#41893E] text-white text-center text-[13.5px] font-medium py-[6px]">
+              Sin comisión
+            </div>
+          </div>
+        </div>
+
+        <!-- Indicador de paginación oscuro redondeado -->
+        <div class="w-[24px] h-[5px] rounded-full bg-[#222831] mx-auto mt-3 mb-[18px]"></div>
+
+        <!-- Botón Transferir con barra interna de llenado de izquierda a derecha -->
+        <button
+          id="btn-s3-transfer"
+          type="button"
+          class="relative overflow-hidden w-full h-[50px] rounded-[12px] bg-[#4654E1] active:scale-[0.99] text-white font-semibold text-[16px] flex items-center justify-center transition-transform"
+        >
+          <span id="s3-transfer-fill" class="absolute inset-y-0 left-0 bg-[#2834A8] z-0 pointer-events-none"></span>
+          <span id="s3-transfer-text" class="relative z-10">Transferir</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- PANTALLA 4: COMPROBANTE DE TRANSFERENCIA                            -->
+    <!-- =================================================================== -->
+    <section id="screen-receipt" class="hidden flex-col flex-1 min-h-[100dvh] bg-white relative">
+      <!-- Header con botón cerrar (X) arriba a la derecha -->
+      <header class="flex items-center justify-end px-4 pt-3.5 pb-2 bg-white">
+        <button
+          id="btn-s4-close"
+          type="button"
+          aria-label="Cerrar comprobante"
+          class="w-[40px] h-[40px] rounded-[12px] bg-[#EEF2FF] text-[#2F3FD1] flex items-center justify-center active:scale-95 transition-transform"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </header>
+
+      <main class="flex-1 flex flex-col justify-between px-4 pt-2 pb-5">
+        <div>
+          <!-- Animación secuencial: 1) spinner verde corto -> 2) círculo verde #41893E + tilde blanco -->
+          <div class="w-[74px] h-[74px] flex items-center justify-center mb-5">
+            <svg id="s4-green-spinner" class="w-[54px] h-[54px] mp-green-loader-spin" viewBox="0 0 54 54" fill="none">
+              <circle
+                cx="27"
+                cy="27"
+                r="22"
+                stroke="#41893E"
+                stroke-width="4"
+                stroke-linecap="round"
+                stroke-dasharray="98 42"
+              />
+            </svg>
+
+            <div id="s4-green-check-wrap" class="hidden w-[72px] h-[72px] rounded-full bg-[#41893E] flex items-center justify-center shadow-[0_6px_16px_rgba(65,137,62,0.28)]">
+              <svg class="w-[36px] h-[36px]" viewBox="0 0 36 36" fill="none">
+                <path
+                  id="s4-check-path"
+                  d="M8.5 18.5L15 25L27.5 11.5"
+                  stroke="#FFFFFF"
+                  stroke-width="3.6"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </div>
+          </div>
+
+          <h1 id="s4-title-amount" class="text-[26px] font-bold text-[#111827] tracking-[-0.02em] mb-5">
+            Transferiste $ 2.500
+          </h1>
+
+          <!-- Datos del destinatario y entidad legal -->
+          <div class="flex items-start gap-3 mb-7">
+            <div
+              id="s4-bank-logo"
+              class="w-[46px] h-[46px] rounded-full border border-[#D8DCE3] bg-white flex items-center justify-center shrink-0 overflow-hidden"
+            ></div>
+            <div class="min-w-0">
+              <p id="s4-recipient-name" class="text-[16px] font-bold text-[#111827] leading-snug break-words">
+                Benjamin Ramos
+              </p>
+              <p id="s4-recipient-alias" class="text-[14px] text-[#374151] leading-snug mt-0.5 break-all">
+                Alias: benja.ramos.08
+              </p>
+              <p id="s4-recipient-entity" class="text-[13.5px] text-[#4B5563] leading-snug mt-0.5">
+                Naranja Digital Compañía Financiera S.A.
+              </p>
+            </div>
+          </div>
+
+          <!-- Banner descartable: Seguro de Cuenta con escudo 3D y botón flotante amarillo -->
+          <div id="s4-promo-banner" class="relative rounded-[16px] bg-[#EBEFF7] p-4 pr-28 overflow-visible">
+            <button
+              id="btn-dismiss-promo"
+              type="button"
+              aria-label="Cerrar promoción"
+              class="absolute right-3 top-3 w-7 h-7 rounded-full bg-black/50 text-white flex items-center justify-center z-20 active:scale-95 transition-transform"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+
+            <p class="text-[13px] font-medium text-[#374151] mb-1">Seguro de Cuenta</p>
+            <p class="text-[14.5px] font-bold text-[#111827] leading-snug mb-3">
+              Recuperá tu dinero si se dañan o si te roban tus compras con Mercado Pago
+            </p>
+            <button
+              id="btn-promo-conocer"
+              type="button"
+              class="inline-flex items-center gap-1 text-[13.5px] font-semibold text-[#4654E1] hover:opacity-80"
+            >
+              <span>Conocer</span>
+              <span aria-hidden="true">→</span>
+            </button>
+
+            <!-- Escudo 3D dorado metálico -->
+            <div aria-hidden="true" class="pointer-events-none absolute right-2 top-3 w-[94px] h-[106px] z-10">
+              <svg viewBox="0 0 110 124" fill="none" class="w-full h-full drop-shadow-[0_10px_14px_rgba(88,74,45,0.28)]">
+                <defs>
+                  <linearGradient id="shieldOuter" x1="12" y1="8" x2="98" y2="112" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#F7EFE0" />
+                    <stop offset="48%" stop-color="#D9CBB2" />
+                    <stop offset="100%" stop-color="#9A896C" />
+                  </linearGradient>
+                  <linearGradient id="shieldInner" x1="20" y1="16" x2="88" y2="104" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#FFFBF2" />
+                    <stop offset="55%" stop-color="#E7DBC4" />
+                    <stop offset="100%" stop-color="#B9A88A" />
+                  </linearGradient>
+                </defs>
+                <path d="M55 7L97 22V61C97 88 78.5 107.5 55 117C31.5 107.5 13 88 13 61V22L55 7Z" fill="url(#shieldOuter)" stroke="#8B7B5F" stroke-width="2" />
+                <path d="M55 14L90 26.5V60C90 83 74.5 99.8 55 108.5C35.5 99.8 20 83 20 60V26.5L55 14Z" fill="url(#shieldInner)" />
+                <path d="M37 61.5L49.5 74L74.5 48.5" stroke="#8C7B5E" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M37 59.5L49.5 72L74.5 46.5" stroke="#EFE4CF" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+
+            <!-- Botón flotante amarillo superpuesto en la esquina inferior derecha del banner -->
+            <button
+              type="button"
+              data-ai-fab
+              aria-label="Asistente inteligente"
+              class="ai-sparkle-fab absolute -right-1 -bottom-3 z-20"
+            >
+              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                <path d="M11.5 3.5L13.3 9.2L19 11L13.3 12.8L11.5 18.5L9.7 12.8L4 11L9.7 9.2L11.5 3.5Z" fill="#4E5CE6" />
+                <path d="M18.2 4.2L18.9 6.1L20.8 6.8L18.9 7.5L18.2 9.4L17.5 7.5L15.6 6.8L17.5 6.1L18.2 4.2Z" fill="#4E5CE6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Botones inferiores -->
+        <div class="space-y-2.5 pt-8">
+          <button
+            id="btn-s4-share"
+            type="button"
+            class="w-full h-[50px] rounded-[12px] bg-[#4654E1] hover:bg-[#3A47C9] active:scale-[0.99] text-white font-semibold text-[15.5px] flex items-center justify-center gap-2 transition-all"
+          >
+            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <circle cx="18" cy="5" r="3" />
+              <circle cx="6" cy="12" r="3" />
+              <circle cx="18" cy="19" r="3" />
+              <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" stroke-linecap="round" />
+            </svg>
+            <span>Compartir comprobante</span>
+          </button>
+
+          <button
+            id="btn-s4-another"
+            type="button"
+            class="w-full h-[50px] rounded-[12px] bg-[#EEF2FF] hover:bg-[#E2E8FF] active:scale-[0.99] text-[#4654E1] font-semibold text-[15.5px] flex items-center justify-center transition-all"
+          >
+            Hacer otra transferencia
+          </button>
+        </div>
+      </main>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM SHEET: ELEGIR CUENTA (CONTACTOS CON MÚLTIPLES BANCOS)        -->
+    <!-- =================================================================== -->
+    <div id="modal-accounts" class="hidden fixed inset-0 sm:absolute z-50 flex flex-col justify-end">
+      <div id="modal-accounts-backdrop" class="absolute inset-0 bg-black/45"></div>
+      <div class="relative bg-white rounded-t-[20px] px-5 pt-3 pb-6 shadow-2xl sheet-animate z-10 max-h-[80dvh] overflow-y-auto">
+        <div class="w-10 h-1 bg-[#D8DCE3] rounded-full mx-auto mb-4"></div>
+        <h3 class="text-[18px] font-bold text-[#111827] mb-1">Elegí a qué cuenta transferir</h3>
+        <p id="modal-accounts-name" class="text-[14px] text-[#6B7280] mb-4"></p>
+        <div id="modal-accounts-list" class="space-y-2.5"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM SHEET: SELECCIONAR MOTIVO                                    -->
+    <!-- =================================================================== -->
+    <div id="modal-motivo" class="hidden fixed inset-0 sm:absolute z-50 flex flex-col justify-end">
+      <div id="modal-motivo-backdrop" class="absolute inset-0 bg-black/45"></div>
+      <div class="relative bg-white rounded-t-[20px] px-5 pt-3 pb-6 shadow-2xl sheet-animate z-10 max-h-[75dvh] overflow-y-auto">
+        <div class="w-10 h-1 bg-[#D8DCE3] rounded-full mx-auto mb-4"></div>
+        <h3 class="text-[18px] font-bold text-[#111827] mb-2">Motivo de la transferencia</h3>
+        <div id="modal-motivo-list" class="divide-y divide-[#F1F3F6]"></div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM SHEET: COMPROBANTE DETALLADO                                 -->
+    <!-- =================================================================== -->
+    <div id="modal-receipt-detail" class="hidden fixed inset-0 sm:absolute z-50 flex flex-col justify-end">
+      <div id="modal-receipt-backdrop" class="absolute inset-0 bg-black/45"></div>
+      <div class="relative bg-white rounded-t-[20px] px-5 pt-3 pb-6 shadow-2xl sheet-animate z-10 max-h-[88dvh] overflow-y-auto">
+        <div class="w-10 h-1 bg-[#D8DCE3] rounded-full mx-auto mb-4"></div>
+
+        <div class="flex items-center justify-between mb-4">
+          <div class="flex items-center gap-2.5">
+            <div id="receipt-modal-mp-icon" class="w-[38px] h-[38px] rounded-full border border-[#D8DCE3] bg-white flex items-center justify-center"></div>
+            <div>
+              <h3 class="text-[16px] font-bold text-[#111827] leading-tight">Comprobante de transferencia</h3>
+              <p id="receipt-modal-date" class="text-[12.5px] text-[#6B7280] mt-0.5"></p>
+            </div>
+          </div>
+          <button id="btn-close-receipt-modal" type="button" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-[#F3F4F6] text-[#374151] flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <div class="rounded-[14px] bg-[#F8F9FC] border border-[#E5E7EB] p-4 space-y-3 mb-4 text-[14px]">
+          <div class="flex items-center justify-between">
+            <span class="text-[#6B7280]">Monto transferido</span>
+            <span id="receipt-modal-amount" class="text-[18px] font-bold text-[#111827]"></span>
+          </div>
+          <div class="h-px bg-[#E5E7EB]"></div>
+          <div class="flex items-start justify-between gap-4">
+            <span class="text-[#6B7280] shrink-0">Para</span>
+            <span id="receipt-modal-name" class="font-semibold text-[#111827] text-right"></span>
+          </div>
+          <div class="flex items-start justify-between gap-4">
+            <span class="text-[#6B7280] shrink-0">Alias</span>
+            <span id="receipt-modal-alias" class="font-medium text-[#111827] text-right break-all"></span>
+          </div>
+          <div class="flex items-start justify-between gap-4">
+            <span class="text-[#6B7280] shrink-0">Entidad</span>
+            <span id="receipt-modal-entity" class="font-medium text-[#111827] text-right"></span>
+          </div>
+          <div class="flex items-start justify-between gap-4">
+            <span class="text-[#6B7280] shrink-0">Motivo</span>
+            <span id="receipt-modal-motivo" class="font-medium text-[#111827] text-right"></span>
+          </div>
+          <div class="flex items-start justify-between gap-4">
+            <span class="text-[#6B7280] shrink-0">N° de operación</span>
+            <span id="receipt-modal-opid" class="font-mono text-[13px] font-semibold text-[#111827] text-right"></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button
+            id="btn-copy-receipt"
+            type="button"
+            class="h-[46px] rounded-[12px] bg-[#EEF2FF] text-[#4654E1] font-semibold text-[14px] flex items-center justify-center active:scale-[0.99] transition-transform"
+          >
+            Copiar datos
+          </button>
+          <button
+            id="btn-native-share"
+            type="button"
+            class="h-[46px] rounded-[12px] bg-[#4654E1] text-white font-semibold text-[14px] flex items-center justify-center active:scale-[0.99] transition-transform"
+          >
+            Enviar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- BOTTOM SHEET: INSTALAR "MERCADO PAGO" COMO APP (PWA)                -->
+    <!-- =================================================================== -->
+    <div id="modal-pwa-install" class="hidden fixed inset-0 sm:absolute z-50 flex flex-col justify-end">
+      <div id="modal-pwa-backdrop" class="absolute inset-0 bg-black/45"></div>
+      <div class="relative bg-white rounded-t-[20px] px-5 pt-3 pb-6 shadow-2xl sheet-animate z-10 max-h-[88dvh] overflow-y-auto">
+        <div class="w-10 h-1 bg-[#D8DCE3] rounded-full mx-auto mb-4"></div>
+
+        <div class="flex items-center justify-between gap-3 mb-4">
+          <div class="flex items-center gap-3">
+            <!-- Vista previa del ícono oficial blanco con óvalo celeste y apretón de manos azul marino -->
+            <div id="pwa-modal-app-icon" class="w-[50px] h-[50px] rounded-[14px] bg-white border border-[#E5E7EB] flex items-center justify-center shadow-[0_3px_10px_rgba(0,0,0,0.08)] shrink-0 overflow-hidden"></div>
+            <div>
+              <h3 class="text-[17px] font-bold text-[#111827] leading-tight">Instalar "Mercado pago" como App (PWA)</h3>
+              <p class="text-[13px] text-[#6B7280] mt-0.5">Mercado pago · Pantalla completa en tu inicio</p>
+            </div>
+          </div>
+          <button id="btn-close-pwa-modal" type="button" aria-label="Cerrar" class="w-8 h-8 rounded-full bg-[#F3F4F6] text-[#374151] flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Botón de instalación nativa (se muestra si el navegador disparó beforeinstallprompt) -->
+        <button
+          id="btn-pwa-native-install"
+          type="button"
+          class="hidden w-full h-[48px] mb-4 rounded-[12px] bg-[#4654E1] hover:bg-[#3A47C9] active:scale-[0.99] text-white font-semibold text-[15px] flex items-center justify-center gap-2 transition-all"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 18h16" />
+          </svg>
+          <span>Instalar aplicación</span>
+        </button>
+
+        <!-- Instrucciones paso a paso Android & iOS -->
+        <div class="space-y-2.5 mb-4">
+          <div class="p-3.5 rounded-[14px] bg-[#F8F9FC] border border-[#E5E7EB]">
+            <p class="text-[13.5px] font-bold text-[#111827] mb-1">Android (Chrome)</p>
+            <p class="text-[13px] text-[#4B5563] leading-relaxed">
+              Tocá el menú <strong class="text-[#111827]">⋮</strong> arriba a la derecha y elegí <strong class="text-[#111827]">"Agregar a pantalla principal"</strong> o <strong class="text-[#111827]">"Instalar app"</strong>.
+            </p>
+          </div>
+
+          <div class="p-3.5 rounded-[14px] bg-[#F8F9FC] border border-[#E5E7EB]">
+            <p class="text-[13.5px] font-bold text-[#111827] mb-1">iPhone / iOS (Safari)</p>
+            <p class="text-[13px] text-[#4B5563] leading-relaxed">
+              Tocá <strong class="text-[#111827]">Compartir</strong> en la barra inferior y elegí <strong class="text-[#111827]">"Agregar a inicio"</strong>.
+            </p>
+          </div>
+        </div>
+
+        <!-- Archivos listos para subir a GitHub Pages, Netlify o servidor local por WiFi -->
+        <p class="text-[12px] font-semibold text-[#6B7280] uppercase tracking-wide mb-2">
+          Archivos para hosting / WiFi local
+        </p>
+        <div class="grid grid-cols-3 gap-2">
+          <button
+            id="btn-download-manifest"
+            type="button"
+            class="h-[44px] rounded-[11px] bg-[#EEF2FF] hover:bg-[#E2E8FF] active:scale-[0.98] text-[#4654E1] font-semibold text-[12.5px] flex items-center justify-center px-2 transition-all"
+          >
+            manifest.json
+          </button>
+          <button
+            id="btn-download-sw"
+            type="button"
+            class="h-[44px] rounded-[11px] bg-[#EEF2FF] hover:bg-[#E2E8FF] active:scale-[0.98] text-[#4654E1] font-semibold text-[12.5px] flex items-center justify-center px-2 transition-all"
+          >
+            sw.js
+          </button>
+          <button
+            id="btn-download-icon"
+            type="button"
+            class="h-[44px] rounded-[11px] bg-[#EEF2FF] hover:bg-[#E2E8FF] active:scale-[0.98] text-[#4654E1] font-semibold text-[12.5px] flex items-center justify-center px-2 transition-all"
+          >
+            icon-512.png
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- =================================================================== -->
+    <!-- TOAST DE NOTIFICACIÓN (SIN ALERT)                                   -->
+    <!-- =================================================================== -->
+    <div
+      id="toast"
+      class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 sm:absolute z-50 w-[88%] max-w-[360px] transition-all duration-300 opacity-0 translate-y-3"
+    >
+      <div class="bg-[#222831] text-white text-[13.5px] font-medium px-4 py-3 rounded-[12px] shadow-xl flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-[#4ADE80] shrink-0" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span id="toast-text">Listo</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- LÓGICA DE LA APLICACIÓN (100% AUTOCONTENIDA)                          -->
+  <!-- ===================================================================== -->
+  <script>
+    (function () {
+      'use strict';
+
+      // -------------------------------------------------------------------
+      // 1. ESTADO DE LA APP
+      // -------------------------------------------------------------------
+      const state = {
+        balance: 58400, // Saldo inicial disponible exacto: $ 58.400
+        balanceHidden: false,
+        currency: 'ARS',
+        favoritesOnly: false,
+        searchQuery: '',
+        selectedContact: null,
+        selectedAccount: null,
+        amountRaw: '0',
+        amountValue: 0,
+        motivo: 'Varios',
+        lastOperationId: '',
+        lastDateFormatted: '',
+      };
+
+      const MOTIVOS = [
+        'Varios',
+        'Alquileres',
+        'Cuotas',
+        'Expensas',
+        'Facturas',
+        'Préstamos',
+        'Seguros',
+        'Honorarios',
+      ];
+
+      // Contactos exactos de la Pantalla 1
+      const CONTACTS = [
+        // --- SUGERIDOS ---
+        {
+          id: 'martina',
+          section: 'sugeridos',
+          initials: 'MM',
+          name: 'Martina Sol Marquez',
+          displayAlias: '4ka.mkt',
+          favorite: false,
+          isSelf: false,
+          photoAvatar: false,
+          accounts: [
+            {
+              bank: 'mp',
+              alias: '4ka.mkt',
+              entity: 'Mercado Pago',
+              uppercaseName: true,
+            },
+          ],
+        },
+        {
+          id: 'maria',
+          section: 'sugeridos',
+          initials: 'MB',
+          name: 'Maria Eugenia Braun',
+          displayAlias: 'tubuffet.t2',
+          favorite: true,
+          isSelf: false,
+          photoAvatar: false,
+          accounts: [
+            {
+              bank: 'mp',
+              alias: 'tubuffet.t2',
+              entity: 'Mercado Pago',
+              uppercaseName: true,
+            },
+          ],
+        },
+        {
+          id: 'lucas',
+          section: 'sugeridos',
+          initials: 'LG',
+          name: 'Lucas Gabriel Lopez Colicheo',
+          displayAlias: '',
+          favorite: true,
+          isSelf: false,
+          photoAvatar: true,
+          accounts: [
+            {
+              bank: 'mp',
+              alias: 'lucas.lopez.mp',
+              entity: 'Mercado Pago',
+              uppercaseName: true,
+            },
+            {
+              bank: 'lemon',
+              alias: 'lucas.lemon',
+              entity: 'Lemon Cash',
+              uppercaseName: false,
+            },
+            {
+              bank: 'nx',
+              alias: 'lucas.lopez.nx',
+              entity: 'Naranja Digital Compañía Financiera S.A.',
+              uppercaseName: false,
+            },
+          ],
+        },
+        {
+          id: 'francisco',
+          section: 'sugeridos',
+          initials: 'FH',
+          name: 'Francisco Hernandez',
+          displayAlias: '',
+          favorite: false,
+          isSelf: false,
+          photoAvatar: false,
+          accounts: [
+            {
+              bank: 'lemon',
+              alias: 'fran.hernandez.lm',
+              entity: 'Lemon Cash',
+              uppercaseName: false,
+            },
+            {
+              bank: 'nx',
+              alias: 'fran.hernandez.nx',
+              entity: 'Naranja Digital Compañía Financiera S.A.',
+              uppercaseName: false,
+            },
+          ],
+        },
+        {
+          id: 'iol',
+          section: 'sugeridos',
+          initials: 'IS',
+          name: 'Invertironline S.a.',
+          displayAlias: 'iolpesossupv',
+          favorite: true,
+          isSelf: false,
+          photoAvatar: false,
+          accounts: [
+            {
+              bank: 'supervielle',
+              alias: 'iolpesossupv',
+              entity: 'Banco Supervielle S.A.',
+              uppercaseName: false,
+            },
+          ],
+        },
+
+        // --- RECIENTES ---
+        {
+          id: 'benjamin',
+          section: 'recientes',
+          initials: 'BR',
+          name: 'Benjamin Ramos',
+          displayAlias: '',
+          favorite: false,
+          isSelf: true,
+          photoAvatar: false,
+          badgeOrder: ['lemon', 'nx', 'uala', 'bapro'],
+          accounts: [
+            {
+              bank: 'nx',
+              alias: 'benja.ramos.08',
+              entity: 'Naranja Digital Compañía Financiera S.A.',
+              uppercaseName: false,
+            },
+            {
+              bank: 'mp',
+              alias: 'benja.ramos.mp',
+              entity: 'Mercado Pago',
+              uppercaseName: true,
+            },
+            {
+              bank: 'lemon',
+              alias: 'benja.ramos.lemon',
+              entity: 'Lemon Cash',
+              uppercaseName: false,
+            },
+            {
+              bank: 'uala',
+              alias: 'benja.ramos.uala',
+              entity: 'Ualá',
+              uppercaseName: false,
+            },
+            {
+              bank: 'bapro',
+              alias: 'benja.ramos.bapro',
+              entity: 'Banco de la Provincia de Buenos Aires',
+              uppercaseName: false,
+            },
+          ],
+        },
+        {
+          id: 'ignacio',
+          section: 'recientes',
+          initials: 'IC',
+          name: 'Ignacio Miguel Sison Caceres',
+          displayAlias: '',
+          favorite: false,
+          isSelf: false,
+          photoAvatar: false,
+          accounts: [
+            {
+              bank: 'mp',
+              alias: 'ignacio.sison.mp',
+              entity: 'Mercado Pago',
+              uppercaseName: true,
+            },
+          ],
+        },
+        {
+          id: 'mateo',
+          section: 'recientes',
+          initials: 'MS',
+          name: 'Mateo Nicol S,machado',
+          displayAlias: '',
+          favorite: false,
+          isSelf: false,
+          photoAvatar: false,
+          accounts: [
+            {
+              bank: 'mp',
+              alias: 'mateo.machado.mp',
+              entity: 'Mercado Pago',
+              uppercaseName: true,
+            },
+          ],
+        },
+      ];
+
+      // -------------------------------------------------------------------
+      // 2. LOGOS SVG DETALLADOS DE MERCADO PAGO Y OTROS BANCOS
+      // -------------------------------------------------------------------
+
+      // Óvalo oficial de Mercado Pago (borde #00007A más grueso en base, relleno celeste brillante #14B8FF, apretón de manos blanco)
+      function getMPOvalColorSVG(className) {
+        return `
+          <svg class="${className}" viewBox="0 0 120 88" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Base gruesa inferior azul marino oscuro (#00007A) -->
+            <ellipse cx="60" cy="46.5" rx="54.5" ry="36.5" fill="#00007A"/>
+            <!-- Óvalo principal celeste brillante (#14B8FF) con contorno azul marino -->
+            <ellipse cx="60" cy="42" rx="53" ry="34.5" fill="#14B8FF" stroke="#00007A" stroke-width="3.4"/>
+
+            <!-- Silueta combinada blanca del apretón de manos -->
+            <path
+              d="M12.5 29.5 C25 34.5, 36 37.5, 45.5 34.5 L51 31.5 C57.5 28, 66.5 28.5, 74 33 C82.5 38, 93 36.5, 107.5 29.5 L112.5 41.5 C101 44.5, 92.5 47.5, 86.5 51 C88.5 54, 87 58.2, 83.2 59.6 C82.5 63.2, 78.8 65.5, 74.8 64.8 C73.2 68.2, 68.8 69.5, 65 67.6 C63.2 70.6, 58.5 71.2, 54.8 68.8 C51 71.2, 46.2 69.2, 45.2 65.4 C41.2 66.2, 37.6 63.6, 37.4 59.8 C33.8 60, 30.8 57.4, 31 53.8 C27.8 53.6, 25.8 50.6, 26.8 47.6 C21.2 44.8, 15.2 43, 7.5 41.5 Z"
+              fill="#FFFFFF"
+              stroke="#00007A"
+              stroke-width="3.2"
+              stroke-linejoin="round"
+            />
+
+            <!-- Pulgar superior de la mano derecha envolviendo hacia la izquierda -->
+            <path
+              d="M78 46.5 L62.5 37.8 C59.2 36, 55.2 36.8, 52.5 39.5 L47.2 44.2 C44.2 46.6, 39.5 46, 38.2 43.2 C37.2 41.1, 39 38.6, 41.5 36.6 L48.5 31.2 C54.5 26.8, 64.5 27.2, 72.5 31.8 C81 36.8, 92 36.5, 107.2 29.5"
+              fill="#FFFFFF"
+              stroke="#00007A"
+              stroke-width="3.2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+
+            <!-- Dedos derechos inclinados -->
+            <path d="M72.5 50.5 L83.5 59.2" stroke="#00007A" stroke-width="3" stroke-linecap="round"/>
+            <path d="M66.2 55.2 L75.2 64.2" stroke="#00007A" stroke-width="3" stroke-linecap="round"/>
+            <path d="M59.8 59.5 L66.5 67.2" stroke="#00007A" stroke-width="3" stroke-linecap="round"/>
+
+            <!-- 4 nudillos redondeados a la izquierda -->
+            <ellipse cx="32.2" cy="51.2" rx="4.4" ry="5.1" transform="rotate(-18 32.2 51.2)" fill="#FFFFFF" stroke="#00007A" stroke-width="2.9"/>
+            <ellipse cx="38.8" cy="55.6" rx="4.6" ry="5.5" transform="rotate(-18 38.8 55.6)" fill="#FFFFFF" stroke="#00007A" stroke-width="2.9"/>
+            <ellipse cx="45.8" cy="60.2" rx="4.8" ry="5.8" transform="rotate(-18 45.8 60.2)" fill="#FFFFFF" stroke="#00007A" stroke-width="2.9"/>
+            <ellipse cx="53.2" cy="64.5" rx="4.8" ry="5.8" transform="rotate(-18 53.2 64.5)" fill="#FFFFFF" stroke="#00007A" stroke-width="2.9"/>
+
+            <!-- Cierre del contorno del óvalo -->
+            <ellipse cx="60" cy="42" rx="53" ry="34.5" stroke="#00007A" stroke-width="3.4"/>
+          </svg>`;
+      }
+
+      // Logo monocromático blanco para la Tarjeta Oscura (#222831)
+      function getMPMonochromeWhiteSVG(className) {
+        return `
+          <svg class="${className}" viewBox="0 0 120 86" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Base blanca inferior marcada igual a la captura de tarjeta -->
+            <ellipse cx="60" cy="45" rx="54" ry="35.5" fill="#FFFFFF"/>
+            <!-- Interior oscuro del óvalo -->
+            <ellipse cx="60" cy="41.5" rx="51.5" ry="32.5" fill="#222831" stroke="#FFFFFF" stroke-width="3.2"/>
+
+            <!-- Apretón de manos en blanco puro con contornos #222831 -->
+            <path
+              d="M12.5 29.5 C25 34.5, 36 37.5, 45.5 34.5 L51 31.5 C57.5 28, 66.5 28.5, 74 33 C82.5 38, 93 36.5, 107.5 29.5 L112.5 41.5 C101 44.5, 92.5 47.5, 86.5 51 C88.5 54, 87 58.2, 83.2 59.6 C82.5 63.2, 78.8 65.5, 74.8 64.8 C73.2 68.2, 68.8 69.5, 65 67.6 C63.2 70.6, 58.5 71.2, 54.8 68.8 C51 71.2, 46.2 69.2, 45.2 65.4 C41.2 66.2, 37.6 63.6, 37.4 59.8 C33.8 60, 30.8 57.4, 31 53.8 C27.8 53.6, 25.8 50.6, 26.8 47.6 C21.2 44.8, 15.2 43, 7.5 41.5 Z"
+              fill="#FFFFFF"
+              stroke="#222831"
+              stroke-width="2.6"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M78 46.5 L62.5 37.8 C59.2 36, 55.2 36.8, 52.5 39.5 L47.2 44.2 C44.2 46.6, 39.5 46, 38.2 43.2 C37.2 41.1, 39 38.6, 41.5 36.6 L48.5 31.2 C54.5 26.8, 64.5 27.2, 72.5 31.8 C81 36.8, 92 36.5, 107.2 29.5"
+              fill="#FFFFFF"
+              stroke="#222831"
+              stroke-width="2.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path d="M72.5 50.5 L83.5 59.2" stroke="#222831" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M66.2 55.2 L75.2 64.2" stroke="#222831" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M59.8 59.5 L66.5 67.2" stroke="#222831" stroke-width="2.6" stroke-linecap="round"/>
+            <ellipse cx="32.2" cy="51.2" rx="4.4" ry="5.1" transform="rotate(-18 32.2 51.2)" fill="#FFFFFF" stroke="#222831" stroke-width="2.5"/>
+            <ellipse cx="38.8" cy="55.6" rx="4.6" ry="5.5" transform="rotate(-18 38.8 55.6)" fill="#FFFFFF" stroke="#222831" stroke-width="2.5"/>
+            <ellipse cx="45.8" cy="60.2" rx="4.8" ry="5.8" transform="rotate(-18 45.8 60.2)" fill="#FFFFFF" stroke="#222831" stroke-width="2.5"/>
+            <ellipse cx="53.2" cy="64.5" rx="4.8" ry="5.8" transform="rotate(-18 53.2 64.5)" fill="#FFFFFF" stroke="#222831" stroke-width="2.5"/>
+            <ellipse cx="60" cy="41.5" rx="51.5" ry="32.5" stroke="#FFFFFF" stroke-width="3.2"/>
+          </svg>`;
+      }
+
+      // Insignia pequeña (19px) para la lista de contactos en Pantalla 1
+      function getMiniBadgeSVG(bank) {
+        switch (bank) {
+          case 'mp':
+            return `
+              <span class="inline-flex items-center justify-center w-[19px] h-[19px] rounded-full bg-[#FFE600] shrink-0 overflow-hidden shadow-[inset_0_0_0_0.5px_rgba(0,0,0,0.08)]">
+                ${getMPOvalColorSVG('w-[15.5px] h-[11.5px]')}
+              </span>`;
+          case 'lemon':
+            return `
+              <span class="inline-flex items-center justify-center w-[19px] h-[19px] rounded-full bg-[#22C55E] shrink-0">
+                <svg class="w-[11px] h-[11px]" viewBox="0 0 24 24" fill="none">
+                  <path d="M17.5 6.5C12 6.5 7 9.8 6.5 17.5C13.8 17.2 17.5 12.5 17.5 6.5Z" fill="#111111"/>
+                </svg>
+              </span>`;
+          case 'nx':
+            return `
+              <span class="inline-flex items-center justify-center w-[19px] h-[19px] rounded-full bg-[#F25C2A] text-white text-[8px] font-extrabold tracking-tighter shrink-0">
+                NX
+              </span>`;
+          case 'supervielle':
+            return `
+              <span class="inline-flex items-center justify-center w-[19px] h-[19px] rounded-full bg-[#D92D20] shrink-0">
+                <svg class="w-[10px] h-[10px]" viewBox="0 0 24 24" fill="none">
+                  <path d="M6 6l12 6-12 6 3-6-3-6z" fill="#FFFFFF"/>
+                </svg>
+              </span>`;
+          case 'uala':
+            return `
+              <span class="inline-flex items-center justify-center w-[19px] h-[19px] rounded-full bg-[#1D3B8B] shrink-0">
+                <svg class="w-[11px] h-[11px]" viewBox="0 0 24 24" fill="none">
+                  <path d="M6 10c1.5 4.5 4.5 6 7 4s3.5-5 5-4" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round"/>
+                </svg>
+              </span>`;
+          case 'bapro':
+            return `
+              <span class="inline-flex items-center justify-center w-[19px] h-[19px] rounded-full bg-[#4CA652] text-white text-[10px] font-extrabold shrink-0">
+                P
+              </span>`;
+          default:
+            return `
+              <span class="inline-flex items-center justify-center w-[19px] h-[19px] rounded-full bg-[#FFE600] shrink-0">
+                ${getMPOvalColorSVG('w-[15.5px] h-[11.5px]')}
+              </span>`;
+        }
+      }
+
+      // Logo grande (46px) para destinatario en Pantallas 2, 3 y 4
+      function getLargeLogoSVG(bank) {
+        switch (bank) {
+          case 'mp':
+            return getMPOvalColorSVG('w-[35px] h-[26px]');
+          case 'nx':
+            return `
+              <div class="flex items-center justify-center font-extrabold text-[17px] tracking-tight leading-none select-none">
+                <span class="text-[#F25C2A]">N</span><span class="text-[#4B1D77]">X</span>
+              </div>`;
+          case 'lemon':
+            return `
+              <div class="w-full h-full bg-[#22C55E] flex items-center justify-center">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                  <path d="M18 6C12 6 6.8 9.8 6 18C14 17.5 18 12.6 18 6Z" fill="#111111"/>
+                </svg>
+              </div>`;
+          case 'supervielle':
+            return `
+              <div class="w-full h-full bg-[#D92D20] flex items-center justify-center">
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+                  <path d="M6 5l13 7-13 7 3.2-7L6 5z" fill="#FFFFFF"/>
+                </svg>
+              </div>`;
+          case 'uala':
+            return `
+              <div class="w-full h-full bg-[#1D3B8B] flex items-center justify-center">
+                <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none">
+                  <path d="M5.5 10.5c1.8 4.8 4.8 6.2 7.5 4.2s3.8-5.2 5.5-4.2" stroke="#FFFFFF" stroke-width="2.6" stroke-linecap="round"/>
+                </svg>
+              </div>`;
+          case 'bapro':
+            return `
+              <div class="w-full h-full bg-[#4CA652] flex items-center justify-center text-white font-extrabold text-[19px]">
+                P
+              </div>`;
+          default:
+            return getMPOvalColorSVG('w-[35px] h-[26px]');
+        }
+      }
+
+      const EYE_OPEN_SVG = `
+        <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M2.2 12s3.5-6.5 9.8-6.5S21.8 12 21.8 12s-3.5 6.5-9.8 6.5S2.2 12 2.2 12z" />
+          <circle cx="12" cy="12" r="2.8" />
+        </svg>`;
+
+      const EYE_CLOSED_SVG = `
+        <svg class="w-[19px] h-[19px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M3 3l18 18M10.6 10.6a2.8 2.8 0 003.8 3.8M9.9 5.7A10 10 0 0112 5.5c6.3 0 9.8 6.5 9.8 6.5a17.5 17.5 0 01-3.4 4.2M6.2 6.8C3.8 8.6 2.2 12 2.2 12s3.5 6.5 9.8 6.5c1.5 0 2.9-.3 4.1-.9" />
+        </svg>`;
+
+      // -------------------------------------------------------------------
+      // 3. UTILIDADES DE FORMATO, PANTALLA DE CARGA Y PORTAPAPELES
+      // -------------------------------------------------------------------
+      function formatARS(value) {
+        const num = Number.isFinite(value) ? value : 0;
+        const isInt = Math.abs(num - Math.round(num)) < 0.001;
+        return num.toLocaleString('es-AR', {
+          minimumFractionDigits: isInt ? 0 : 2,
+          maximumFractionDigits: isInt ? 0 : 2,
+        });
+      }
+
+      function formatEditableAmount(raw) {
+        let sanitized = raw.replace(/\./g, ',').replace(/[^0-9,]/g, '');
+        const commaIdx = sanitized.indexOf(',');
+        let intPart = sanitized;
+        let decPart = '';
+        let hasComma = false;
+
+        if (commaIdx !== -1) {
+          hasComma = true;
+          intPart = sanitized.slice(0, commaIdx);
+          decPart = sanitized.slice(commaIdx + 1).replace(/,/g, '').slice(0, 2);
+        }
+
+        intPart = intPart.replace(/^0+(?=\d)/, '');
+        if (intPart === '') intPart = '0';
+        if (intPart.length > 9) intPart = intPart.slice(0, 9);
+
+        const intFormatted = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        const display = hasComma ? `${intFormatted},${decPart}` : intFormatted;
+        const numeric = parseFloat(`${intPart}.${decPart || '0'}`);
+
+        return {
+          display,
+          numeric: Number.isNaN(numeric) ? 0 : numeric,
+        };
+      }
+
+      function copyToClipboard(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, 99999);
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          return true;
+        } catch (err) {
+          return false;
+        }
+      }
+
+      let toastTimeout = null;
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-text').textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-3');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          toast.classList.remove('opacity-100', 'translate-y-0');
+          toast.classList.add('opacity-0', 'translate-y-3');
+        }, 2400);
+      }
+
+      const screens = {
+        transfer: document.getElementById('screen-transfer'),
+        amount: document.getElementById('screen-amount'),
+        review: document.getElementById('screen-review'),
+        receipt: document.getElementById('screen-receipt'),
+      };
+
+      function showScreen(key) {
+        Object.keys(screens).forEach((k) => {
+          if (k === key) {
+            screens[k].classList.remove('hidden');
+            screens[k].classList.add('flex', 'screen-animate');
+          } else {
+            screens[k].classList.add('hidden');
+            screens[k].classList.remove('flex', 'screen-animate');
+          }
+        });
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      // Pantalla de carga intermedia (~550ms) entre Pantalla 1->2 y Pantalla 2->3
+      const loadingOverlay = document.getElementById('loading-overlay');
+      let loaderTimer = null;
+      function showInterstitialLoader(durationMs, callback) {
+        clearTimeout(loaderTimer);
+        loadingOverlay.classList.remove('hidden');
+        loadingOverlay.classList.add('flex');
+        loaderTimer = setTimeout(() => {
+          loadingOverlay.classList.add('hidden');
+          loadingOverlay.classList.remove('flex');
+          if (typeof callback === 'function') callback();
+        }, durationMs);
+      }
+
+      function updateBalanceDisplays() {
+        const text = state.balanceHidden ? '$ •••••' : `$ ${formatARS(state.balance)}`;
+        document.getElementById('s2-available-balance').textContent = text;
+        document.getElementById('s3-card-balance').textContent = text;
+
+        document.querySelectorAll('.balance-eye-icon').forEach((span) => {
+          span.innerHTML = state.balanceHidden ? EYE_CLOSED_SVG : EYE_OPEN_SVG;
+        });
+      }
+
+      // -------------------------------------------------------------------
+      // 4. PANTALLA 1: RENDERIZADO DE CONTACTOS Y FILTRADO
+      // -------------------------------------------------------------------
+      const listSugeridos = document.getElementById('list-sugeridos');
+      const listRecientes = document.getElementById('list-recientes');
+      const sectionSugeridos = document.getElementById('section-sugeridos');
+      const sectionRecientes = document.getElementById('section-recientes');
+      const emptySearchState = document.getElementById('empty-search-state');
+      const favCountText = document.getElementById('fav-count-text');
+      const btnFilterFav = document.getElementById('btn-filter-favorites');
+      const favFilterIcon = document.getElementById('fav-filter-icon');
+
+      function renderContactRow(contact) {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between gap-2 py-0.5 cursor-pointer group';
+
+        const avatarHTML = contact.photoAvatar
+          ? `<div class="w-[44px] h-[44px] rounded-full border border-[#D8DCE3] bg-gradient-to-b from-[#BCB8AF] to-[#6E6A63] flex items-end justify-center overflow-hidden shrink-0">
+               <svg class="w-10 h-10 translate-y-1" viewBox="0 0 40 40" fill="none">
+                 <circle cx="20" cy="13" r="6.2" fill="#E8D8C8"/>
+                 <path d="M13.8 11.5c.8-4.2 3.4-6 6.5-6 3.5 0 6 2.1 6.3 6-2-1.4-4.2-1.8-6.4-1.8-2.2 0-4.4.4-6.4 1.8z" fill="#1A1D24"/>
+                 <path d="M7 39c1.2-9.5 6.4-14.5 13-14.5S31.8 29.5 33 39H7z" fill="#161922"/>
+               </svg>
+             </div>`
+          : `<div class="w-[44px] h-[44px] rounded-full border border-[#D8DCE3] bg-white flex items-center justify-center text-[15px] font-semibold text-[#333333] shrink-0">
+               ${contact.initials}
+             </div>`;
+
+        const banksToShow = contact.badgeOrder || contact.accounts.map((a) => a.bank);
+        const badgesHTML = banksToShow.map((b) => getMiniBadgeSVG(b)).join('');
+        const aliasHTML = contact.displayAlias
+          ? `<span class="text-[13.5px] text-[#6B7280] truncate ml-0.5">${contact.displayAlias}</span>`
+          : '';
+
+        const heartBtnHTML = contact.favorite
+          ? `<button type="button" data-fav-id="${contact.id}" aria-label="Quitar de favoritos" class="p-1.5 -mr-1 text-[#6E7191] hover:scale-110 transition-transform">
+               <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24">
+                 <path d="M12 20.5l-1.45-1.32C5.4 14.56 2 11.48 2 7.75 2 4.85 4.28 2.6 7.15 2.6c1.64 0 3.22.77 4.25 1.98a.78.78 0 001.2 0c1.03-1.21 2.61-1.98 4.25-1.98 2.87 0 5.15 2.25 5.15 5.15 0 3.73-3.4 6.81-8.55 11.44L12 20.5z"/>
+               </svg>
+             </button>`
+          : '';
+
+        const selfPillHTML = contact.isSelf
+          ? `<span class="px-2.5 py-[3px] rounded-full bg-[#EEF2FF] text-[#3446D9] text-[12px] font-bold shrink-0">Vos</span>`
+          : '';
+
+        row.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0 flex-1">
+            ${avatarHTML}
+            <div class="min-w-0 flex-1">
+              <p class="text-[15px] font-semibold text-[#111827] truncate leading-snug group-active:text-[#4654E1] transition-colors">
+                ${contact.name}
+              </p>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                ${badgesHTML}
+                ${aliasHTML}
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${selfPillHTML}
+            ${heartBtnHTML}
+            <button type="button" data-more-id="${contact.id}" aria-label="Opciones de contacto" class="p-1.5 text-[#6E7191] hover:text-[#111827]">
+              <svg class="w-[18px] h-[18px]" fill="currentColor" viewBox="0 0 24 24">
+                <circle cx="12" cy="5.5" r="1.5"/>
+                <circle cx="12" cy="12" r="1.5"/>
+                <circle cx="12" cy="18.5" r="1.5"/>
+              </svg>
+            </button>
+          </div>
+        `;
+
+        const favBtn = row.querySelector(`[data-fav-id="${contact.id}"]`);
+        if (favBtn) {
+          favBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            contact.favorite = !contact.favorite;
+            renderContacts();
+          });
+        }
+
+        const moreBtn = row.querySelector(`[data-more-id="${contact.id}"]`);
+        if (moreBtn) {
+          moreBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            contact.favorite = !contact.favorite;
+            renderContacts();
+            showToast(contact.favorite ? `${contact.name} agregado a favoritos` : `${contact.name} quitado de favoritos`);
+          });
+        }
+
+        row.addEventListener('click', () => {
+          handleContactSelect(contact);
+        });
+
+        return row;
+      }
+
+      function renderContacts() {
+        const q = state.searchQuery.trim().toLowerCase();
+
+        const totalFavs = CONTACTS.filter((c) => c.favorite).length;
+        favCountText.textContent = String(totalFavs);
+
+        if (state.favoritesOnly) {
+          btnFilterFav.classList.add('border-[#4654E1]', 'bg-[#EEF2FF]', 'text-[#4654E1]');
+          btnFilterFav.classList.remove('border-[#C6C9D2]', 'bg-white', 'text-[#111827]');
+          favFilterIcon.setAttribute('fill', 'currentColor');
+          favFilterIcon.classList.add('text-[#4654E1]');
+        } else {
+          btnFilterFav.classList.remove('border-[#4654E1]', 'bg-[#EEF2FF]', 'text-[#4654E1]');
+          btnFilterFav.classList.add('border-[#C6C9D2]', 'bg-white', 'text-[#111827]');
+          favFilterIcon.setAttribute('fill', 'none');
+          favFilterIcon.classList.remove('text-[#4654E1]');
+        }
+
+        const filtered = CONTACTS.filter((c) => {
+          if (state.favoritesOnly && !c.favorite) return false;
+          if (!q) return true;
+          const matchName = c.name.toLowerCase().includes(q);
+          const matchAlias = c.accounts.some(
+            (a) => a.alias.toLowerCase().includes(q) || a.entity.toLowerCase().includes(q)
+          );
+          return matchName || matchAlias;
+        });
+
+        const sugeridos = filtered.filter((c) => c.section === 'sugeridos');
+        const recientes = filtered.filter((c) => c.section === 'recientes');
+
+        listSugeridos.innerHTML = '';
+        sugeridos.forEach((c) => listSugeridos.appendChild(renderContactRow(c)));
+        sectionSugeridos.classList.toggle('hidden', sugeridos.length === 0 && q.length > 0);
+
+        listRecientes.innerHTML = '';
+        recientes.forEach((c) => listRecientes.appendChild(renderContactRow(c)));
+        sectionRecientes.classList.toggle('hidden', recientes.length === 0);
+
+        emptySearchState.classList.toggle('hidden', filtered.length > 0);
+
+        const customWrap = document.getElementById('custom-alias-card-wrap');
+        if (q.length >= 4) {
+          document.getElementById('custom-alias-preview').textContent = state.searchQuery.trim();
+          customWrap.classList.remove('hidden');
+        } else {
+          customWrap.classList.add('hidden');
+        }
+      }
+
+      function handleContactSelect(contact) {
+        if (contact.accounts.length === 1) {
+          transitionToAmountScreen(contact, contact.accounts[0]);
+        } else {
+          openAccountPickerModal(contact);
+        }
+      }
+
+      function openAccountPickerModal(contact) {
+        const modal = document.getElementById('modal-accounts');
+        document.getElementById('modal-accounts-name').textContent = contact.name;
+        const list = document.getElementById('modal-accounts-list');
+        list.innerHTML = '';
+
+        contact.accounts.forEach((acc) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className =
+            'w-full flex items-center justify-between gap-3 p-3.5 rounded-[14px] border border-[#E5E7EB] hover:border-[#4654E1] hover:bg-[#EEF2FF]/45 active:scale-[0.99] transition-all text-left';
+
+          btn.innerHTML = `
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-[44px] h-[44px] rounded-full border border-[#D8DCE3] bg-white flex items-center justify-center shrink-0 overflow-hidden">
+                ${getLargeLogoSVG(acc.bank)}
+              </div>
+              <div class="min-w-0">
+                <p class="text-[15px] font-bold text-[#111827] truncate">${acc.entity}</p>
+                <p class="text-[13.5px] text-[#4B5563] truncate">Alias: ${acc.alias}</p>
+              </div>
+            </div>
+            <svg class="w-5 h-5 text-[#4654E1] shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
+            </svg>
+          `;
+
+          btn.addEventListener('click', () => {
+            modal.classList.add('hidden');
+            transitionToAmountScreen(contact, acc);
+          });
+
+          list.appendChild(btn);
+        });
+
+        modal.classList.remove('hidden');
+      }
+
+      function createCustomRecipient(rawText) {
+        const clean = rawText.trim();
+        const lower = clean.toLowerCase();
+        let bank = 'mp';
+        let entity = 'Mercado Pago';
+
+        if (lower.includes('nx') || lower.includes('naranja')) {
+          bank = 'nx';
+          entity = 'Naranja Digital Compañía Financiera S.A.';
+        } else if (lower.includes('lemon')) {
+          bank = 'lemon';
+          entity = 'Lemon Cash';
+        } else if (lower.includes('uala')) {
+          bank = 'uala';
+          entity = 'Ualá';
+        } else if (lower.includes('supv') || lower.includes('supervielle')) {
+          bank = 'supervielle';
+          entity = 'Banco Supervielle S.A.';
+        } else if (lower.includes('bapro') || lower.includes('provincia')) {
+          bank = 'bapro';
+          entity = 'Banco de la Provincia de Buenos Aires';
+        }
+
+        const parts = lower
+          .split(/[.\-_\s]+/)
+          .filter((p) => p.length > 1 && !['mp', 'nx', 'lemon', 'uala', 'supv'].includes(p));
+        const friendlyName =
+          parts.length >= 2
+            ? parts.slice(0, 2).map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')
+            : /^\d+$/.test(clean)
+            ? 'Cuenta CBU / CVU'
+            : clean.charAt(0).toUpperCase() + clean.slice(1);
+
+        return {
+          contact: { name: friendlyName },
+          account: {
+            bank,
+            alias: clean,
+            entity,
+            uppercaseName: bank === 'mp',
+          },
+        };
+      }
+
+      // -------------------------------------------------------------------
+      // 5. PANTALLA 2: INGRESÁ EL MONTO
+      // -------------------------------------------------------------------
+      const amountInput = document.getElementById('amount-input');
+      const s2CurrencySign = document.getElementById('s2-currency-sign');
+      const s2BalanceError = document.getElementById('s2-balance-error');
+      const btnS2Continue = document.getElementById('btn-s2-continue');
+
+      function transitionToAmountScreen(contact, account) {
+        showInterstitialLoader(550, () => {
+          state.selectedContact = contact;
+          state.selectedAccount = account;
+          state.amountRaw = '0';
+          state.amountValue = 0;
+          state.motivo = 'Varios';
+
+          const displayName = account.uppercaseName ? contact.name.toUpperCase() : contact.name;
+          document.getElementById('s2-bank-logo').innerHTML = getLargeLogoSVG(account.bank);
+          document.getElementById('s2-recipient-name').textContent = displayName;
+          document.getElementById('s2-recipient-alias').textContent = `Alias: ${account.alias}`;
+          document.getElementById('s2-motivo-label').textContent = `Motivo: ${state.motivo}`;
+
+          updateBalanceDisplays();
+          updateAmountUI();
+          showScreen('amount');
+
+          setTimeout(() => {
+            amountInput.focus();
+          }, 100);
+        });
+      }
+
+      function updateAmountUI() {
+        const { display, numeric } = formatEditableAmount(state.amountRaw);
+        state.amountValue = numeric;
+        amountInput.value = display;
+
+        const isZero = numeric === 0;
+        const exceeds = numeric > state.balance;
+        const isValid = numeric > 0 && !exceeds;
+
+        if (isZero) {
+          amountInput.classList.add('text-[#5C6470]');
+          amountInput.classList.remove('text-[#111827]');
+          s2CurrencySign.classList.add('text-[#5C6470]');
+          s2CurrencySign.classList.remove('text-[#111827]');
+        } else {
+          amountInput.classList.remove('text-[#5C6470]');
+          amountInput.classList.add('text-[#111827]');
+          s2CurrencySign.classList.remove('text-[#5C6470]');
+          s2CurrencySign.classList.add('text-[#111827]');
+        }
+
+        if (display.length >= 11) {
+          amountInput.style.fontSize = '32px';
+          s2CurrencySign.style.fontSize = '30px';
+        } else if (display.length >= 8) {
+          amountInput.style.fontSize = '38px';
+          s2CurrencySign.style.fontSize = '36px';
+        } else {
+          amountInput.style.fontSize = '48px';
+          s2CurrencySign.style.fontSize = '46px';
+        }
+
+        s2BalanceError.classList.toggle('hidden', !exceeds);
+
+        btnS2Continue.disabled = !isValid;
+        if (isValid) {
+          btnS2Continue.classList.remove('bg-[#D5D8E6]', 'text-[#8E92A4]', 'cursor-not-allowed');
+          btnS2Continue.classList.add('bg-[#4654E1]', 'hover:bg-[#3A47C9]', 'text-white', 'cursor-pointer');
+        } else {
+          btnS2Continue.classList.add('bg-[#D5D8E6]', 'text-[#8E92A4]', 'cursor-not-allowed');
+          btnS2Continue.classList.remove('bg-[#4654E1]', 'hover:bg-[#3A47C9]', 'text-white', 'cursor-pointer');
+        }
+      }
+
+      // -------------------------------------------------------------------
+      // 6. PANTALLA 3: REVISIÓN + ANIMACIÓN DE LLENADO DEL BOTÓN TRANSFERIR
+      // -------------------------------------------------------------------
+      function transitionToReviewScreen() {
+        showInterstitialLoader(550, () => {
+          const contact = state.selectedContact;
+          const account = state.selectedAccount;
+
+          document.getElementById('s3-bank-logo').innerHTML = getLargeLogoSVG(account.bank);
+          document.getElementById('s3-recipient-name').textContent = contact.name;
+          document.getElementById('s3-recipient-alias').textContent = `Alias: ${account.alias}`;
+          document.getElementById('s3-total-amount').textContent = `$ ${formatARS(state.amountValue)}`;
+
+          // Reiniciar barra de llenado del botón Transferir
+          const fillBar = document.getElementById('s3-transfer-fill');
+          fillBar.classList.remove('filling');
+          fillBar.style.width = '0%';
+          document.getElementById('btn-s3-transfer').disabled = false;
+
+          updateBalanceDisplays();
+          showScreen('review');
+        });
+      }
+
+      let isTransferring = false;
+      function executeTransfer() {
+        if (isTransferring) return;
+        isTransferring = true;
+
+        const btn = document.getElementById('btn-s3-transfer');
+        const fillBar = document.getElementById('s3-transfer-fill');
+
+        btn.disabled = true;
+        fillBar.classList.remove('filling');
+        fillBar.style.width = '0%';
+
+        // Forzar reflow para que la transición de 0% a 100% arranque limpia
+        void fillBar.offsetWidth;
+        fillBar.classList.add('filling');
+        fillBar.style.width = '100%';
+
+        setTimeout(() => {
+          state.balance = Math.max(0, Math.round((state.balance - state.amountValue) * 100) / 100);
+          state.lastOperationId = `#${Math.floor(10000000000 + Math.random() * 89999999999)}`;
+
+          const now = new Date();
+          state.lastDateFormatted = now.toLocaleString('es-AR', {
+            day: '2-digit',
+            month: 'long',
+            year: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+
+          isTransferring = false;
+          btn.disabled = false;
+          fillBar.classList.remove('filling');
+          fillBar.style.width = '0%';
+
+          goToReceiptScreen();
+        }, 940);
+      }
+
+      // -------------------------------------------------------------------
+      // 7. PANTALLA 4: COMPROBANTE + ANIMACIÓN SECUENCIAL DEL TILDE VERDE
+      // -------------------------------------------------------------------
+      let greenCheckTimer = null;
+      function goToReceiptScreen() {
+        const contact = state.selectedContact;
+        const account = state.selectedAccount;
+
+        document.getElementById('s4-title-amount').textContent = `Transferiste $ ${formatARS(state.amountValue)}`;
+        document.getElementById('s4-bank-logo').innerHTML = getLargeLogoSVG(account.bank);
+        document.getElementById('s4-recipient-name').textContent = contact.name;
+        document.getElementById('s4-recipient-alias').textContent = `Alias: ${account.alias}`;
+        document.getElementById('s4-recipient-entity').textContent = account.entity;
+
+        document.getElementById('s4-promo-banner').classList.remove('hidden');
+
+        // Preparar animación secuencial: 1) spinner verde corto (~380ms) -> 2) círculo verde pop + trazo del tilde
+        const spinner = document.getElementById('s4-green-spinner');
+        const checkWrap = document.getElementById('s4-green-check-wrap');
+        const checkPath = document.getElementById('s4-check-path');
+
+        clearTimeout(greenCheckTimer);
+        spinner.classList.remove('hidden');
+        checkWrap.classList.add('hidden');
+        checkWrap.classList.remove('green-circle-pop');
+        checkPath.classList.remove('check-stroke-animate');
+
+        updateBalanceDisplays();
+        showScreen('receipt');
+
+        greenCheckTimer = setTimeout(() => {
+          spinner.classList.add('hidden');
+          checkWrap.classList.remove('hidden');
+          void checkWrap.offsetWidth;
+          checkWrap.classList.add('green-circle-pop');
+          checkPath.classList.add('check-stroke-animate');
+        }, 450);
+      }
+
+      function openReceiptDetailModal() {
+        const contact = state.selectedContact;
+        const account = state.selectedAccount;
+
+        document.getElementById('receipt-modal-date').textContent = state.lastDateFormatted;
+        document.getElementById('receipt-modal-amount').textContent = `$ ${formatARS(state.amountValue)}`;
+        document.getElementById('receipt-modal-name').textContent = contact.name;
+        document.getElementById('receipt-modal-alias').textContent = account.alias;
+        document.getElementById('receipt-modal-entity').textContent = account.entity;
+        document.getElementById('receipt-modal-motivo').textContent = state.motivo;
+        document.getElementById('receipt-modal-opid').textContent = state.lastOperationId;
+
+        document.getElementById('modal-receipt-detail').classList.remove('hidden');
+      }
+
+      function getReceiptSummaryText() {
+        const contact = state.selectedContact;
+        const account = state.selectedAccount;
+        return [
+          'Comprobante de transferencia - Mercado Pago',
+          `Fecha: ${state.lastDateFormatted}`,
+          `Monto: $ ${formatARS(state.amountValue)}`,
+          `Para: ${contact.name}`,
+          `Alias: ${account.alias}`,
+          `Entidad: ${account.entity}`,
+          `Motivo: ${state.motivo}`,
+          `Operación: ${state.lastOperationId}`,
+        ].join('\n');
+      }
+
+      function returnToHome() {
+        state.searchQuery = '';
+        document.getElementById('search-input').value = '';
+        document.getElementById('btn-clear-search').classList.add('hidden');
+        document.getElementById('btn-clear-search').classList.remove('flex');
+        renderContacts();
+        showScreen('transfer');
+      }
+
+      // -------------------------------------------------------------------
+      // 8. EVENT LISTENERS
+      // -------------------------------------------------------------------
+      const searchInput = document.getElementById('search-input');
+      const btnClearSearch = document.getElementById('btn-clear-search');
+
+      searchInput.addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        if (state.searchQuery.length > 0) {
+          btnClearSearch.classList.remove('hidden');
+          btnClearSearch.classList.add('flex');
+        } else {
+          btnClearSearch.classList.add('hidden');
+          btnClearSearch.classList.remove('flex');
+        }
+        renderContacts();
+      });
+
+      searchInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && state.searchQuery.trim().length >= 4) {
+          e.preventDefault();
+          const { contact, account } = createCustomRecipient(state.searchQuery);
+          transitionToAmountScreen(contact, account);
+        }
+      });
+
+      btnClearSearch.addEventListener('click', () => {
+        searchInput.value = '';
+        state.searchQuery = '';
+        btnClearSearch.classList.add('hidden');
+        btnClearSearch.classList.remove('flex');
+        renderContacts();
+        searchInput.focus();
+      });
+
+      document.getElementById('btn-transfer-custom-alias').addEventListener('click', () => {
+        const { contact, account } = createCustomRecipient(state.searchQuery);
+        transitionToAmountScreen(contact, account);
+      });
+
+      document.getElementById('btn-s1-back').addEventListener('click', () => showToast('Inicio de transferencias'));
+      document.getElementById('btn-s1-calendar').addEventListener('click', () => showToast('Sin transferencias agendadas'));
+      document.getElementById('btn-s1-add-contact').addEventListener('click', () => {
+        openPWAInstallModal();
+      });
+      document.getElementById('btn-camera-scan').addEventListener('click', () => showToast('Escáner de alias/QR disponible en modo cámara'));
+
+      // Switcher Pesos / Dólares
+      const btnCurrArs = document.getElementById('btn-curr-ars');
+      const btnCurrUsd = document.getElementById('btn-curr-usd');
+      const labelArs = document.getElementById('label-curr-ars');
+      const labelUsd = document.getElementById('label-curr-usd');
+
+      btnCurrArs.addEventListener('click', () => {
+        state.currency = 'ARS';
+        btnCurrArs.classList.add('border-[#4654E1]', 'pl-1.5', 'pr-2.5');
+        btnCurrArs.classList.remove('border-transparent', 'px-2');
+        labelArs.classList.remove('hidden');
+
+        btnCurrUsd.classList.remove('border-[#4654E1]', 'pl-1.5', 'pr-2.5');
+        btnCurrUsd.classList.add('border-transparent', 'px-2');
+        labelUsd.classList.add('hidden');
+      });
+
+      btnCurrUsd.addEventListener('click', () => {
+        state.currency = 'USD';
+        btnCurrUsd.classList.add('border-[#4654E1]', 'pl-1.5', 'pr-2.5');
+        btnCurrUsd.classList.remove('border-transparent', 'px-2');
+        labelUsd.classList.remove('hidden');
+
+        btnCurrArs.classList.remove('border-[#4654E1]', 'pl-1.5', 'pr-2.5');
+        btnCurrArs.classList.add('border-transparent', 'px-2');
+        labelArs.classList.add('hidden');
+      });
+
+      btnFilterFav.addEventListener('click', () => {
+        state.favoritesOnly = !state.favoritesOnly;
+        renderContacts();
+      });
+
+      document.getElementById('modal-accounts-backdrop').addEventListener('click', () => {
+        document.getElementById('modal-accounts').classList.add('hidden');
+      });
+
+      // Pantalla 2
+      document.getElementById('btn-s2-back').addEventListener('click', () => showScreen('transfer'));
+      document.getElementById('amount-tap-area').addEventListener('click', () => amountInput.focus());
+
+      amountInput.addEventListener('input', (e) => {
+        let val = e.target.value;
+        if (state.amountRaw === '0' && val.length === 2 && val.startsWith('0') && /\d/.test(val[1])) {
+          val = val[1];
+        }
+        state.amountRaw = val.replace(/\./g, '');
+        updateAmountUI();
+      });
+
+      amountInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !btnS2Continue.disabled) {
+          e.preventDefault();
+          transitionToReviewScreen();
+        }
+      });
+
+      document.querySelectorAll('[data-quick-chip]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          state.amountRaw = chip.getAttribute('data-quick-chip');
+          updateAmountUI();
+        });
+      });
+
+      btnS2Continue.addEventListener('click', transitionToReviewScreen);
+
+      // Modal Motivo
+      const modalMotivo = document.getElementById('modal-motivo');
+      const modalMotivoList = document.getElementById('modal-motivo-list');
+
+      document.getElementById('btn-open-motivo').addEventListener('click', () => {
+        modalMotivoList.innerHTML = '';
+        MOTIVOS.forEach((m) => {
+          const item = document.createElement('button');
+          item.type = 'button';
+          const active = state.motivo === m;
+          item.className = 'w-full flex items-center justify-between py-3.5 text-left text-[15px]';
+          item.innerHTML = `
+            <span class="${active ? 'font-bold text-[#4654E1]' : 'text-[#111827]'}">${m}</span>
+            ${active ? '<svg class="w-5 h-5 text-[#4654E1]" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>' : ''}
+          `;
+          item.addEventListener('click', () => {
+            state.motivo = m;
+            document.getElementById('s2-motivo-label').textContent = `Motivo: ${m}`;
+            modalMotivo.classList.add('hidden');
+          });
+          modalMotivoList.appendChild(item);
+        });
+        modalMotivo.classList.remove('hidden');
+      });
+
+      document.getElementById('modal-motivo-backdrop').addEventListener('click', () => {
+        modalMotivo.classList.add('hidden');
+      });
+
+      // Toggle global de visibilidad de saldo
+      document.querySelectorAll('[data-toggle-balance]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.balanceHidden = !state.balanceHidden;
+          updateBalanceDisplays();
+        });
+      });
+
+      // Botones flotantes amarillos AI
+      document.querySelectorAll('[data-ai-fab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          showToast('Asistente de Mercado Pago listo para ayudarte');
+        });
+      });
+
+      // Pantalla 3
+      document.getElementById('btn-s3-back').addEventListener('click', () => showScreen('amount'));
+      document.getElementById('btn-s3-transfer').addEventListener('click', executeTransfer);
+
+      // Pantalla 4
+      document.getElementById('btn-s4-close').addEventListener('click', returnToHome);
+      document.getElementById('btn-s4-another').addEventListener('click', returnToHome);
+
+      document.getElementById('btn-dismiss-promo').addEventListener('click', () => {
+        document.getElementById('s4-promo-banner').classList.add('hidden');
+      });
+
+      document.getElementById('btn-promo-conocer').addEventListener('click', () => {
+        showToast('Seguro de Cuenta protege tus compras con Mercado Pago');
+      });
+
+      document.getElementById('btn-s4-share').addEventListener('click', openReceiptDetailModal);
+
+      // Modal de comprobante detallado
+      const modalReceiptDetail = document.getElementById('modal-receipt-detail');
+      document.getElementById('btn-close-receipt-modal').addEventListener('click', () => {
+        modalReceiptDetail.classList.add('hidden');
+      });
+      document.getElementById('modal-receipt-backdrop').addEventListener('click', () => {
+        modalReceiptDetail.classList.add('hidden');
+      });
+
+      document.getElementById('btn-copy-receipt').addEventListener('click', () => {
+        copyToClipboard(getReceiptSummaryText());
+        showToast('Comprobante copiado al portapapeles');
+      });
+
+      document.getElementById('btn-native-share').addEventListener('click', async () => {
+        const text = getReceiptSummaryText();
+        if (navigator.share) {
+          try {
+            await navigator.share({
+              title: 'Comprobante de transferencia',
+              text,
+            });
+            return;
+          } catch (err) {
+            // Fallback a portapapeles si el usuario cancela o el iframe bloquea share
+          }
+        }
+        copyToClipboard(text);
+        showToast('Comprobante copiado para compartir');
+      });
+
+      // -------------------------------------------------------------------
+      // 9. SOPORTE PWA: ÍCONOS PNG EN CANVAS (FONDO BLANCO), MANIFEST Y SW
+      // -------------------------------------------------------------------
+      let deferredInstallPrompt = null;
+      let cachedIcon512DataURL = '';
+
+      function renderMPIconToDataURL(size, maskable = false) {
+        return new Promise((resolve) => {
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+
+          // Fondo blanco puro (#FFFFFF) igual a la imagen adjunta
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, size, size);
+
+          // Padding extra para versión maskable de Android (safe zone)
+          const scale = maskable ? 0.72 : 0.86;
+          const tx = (120 - 120 * scale) / 2;
+          const ty = (120 - 88 * scale) / 2;
+
+          const svgString = `
+            <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 120 120">
+              <rect width="120" height="120" fill="#FFFFFF"/>
+              <g transform="translate(${tx.toFixed(2)}, ${ty.toFixed(2)}) scale(${scale})">
+                <ellipse cx="60" cy="46.5" rx="54.5" ry="36.5" fill="#00007A"/>
+                <ellipse cx="60" cy="42" rx="53" ry="34.5" fill="#14B8FF" stroke="#00007A" stroke-width="3.4"/>
+                <path d="M12.5 29.5 C25 34.5, 36 37.5, 45.5 34.5 L51 31.5 C57.5 28, 66.5 28.5, 74 33 C82.5 38, 93 36.5, 107.5 29.5 L112.5 41.5 C101 44.5, 92.5 47.5, 86.5 51 C88.5 54, 87 58.2, 83.2 59.6 C82.5 63.2, 78.8 65.5, 74.8 64.8 C73.2 68.2, 68.8 69.5, 65 67.6 C63.2 70.6, 58.5 71.2, 54.8 68.8 C51 71.2, 46.2 69.2, 45.2 65.4 C41.2 66.2, 37.6 63.6, 37.4 59.8 C33.8 60, 30.8 57.4, 31 53.8 C27.8 53.6, 25.8 50.6, 26.8 47.6 C21.2 44.8, 15.2 43, 7.5 41.5 Z" fill="#FFFFFF" stroke="#00007A" stroke-width="3.2" stroke-linejoin="round"/>
+                <path d="M78 46.5 L62.5 37.8 C59.2 36, 55.2 36.8, 52.5 39.5 L47.2 44.2 C44.2 46.6, 39.5 46, 38.2 43.2 C37.2 41.1, 39 38.6, 41.5 36.6 L48.5 31.2 C54.5 26.8, 64.5 27.2, 72.5 31.8 C81 36.8, 92 36.5, 107.2 29.5" fill="#FFFFFF" stroke="#00007A" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M72.5 50.5 L83.5 59.2" stroke="#00007A" stroke-width="3" stroke-linecap="round"/>
+                <path d="M66.2 55.2 L75.2 64.2" stroke="#00007A" stroke-width="3" stroke-linecap="round"/>
+                <path d="M59.8 59.5 L66.5 67.2" stroke="#00007A" stroke-width="3" stroke-linecap="round"/>
+                <ellipse cx="32.2" cy="51.2" rx="4.4" ry="5.1" transform="rotate(-18 32.2 51.2)" fill="#FFFFFF" stroke="#00007A" stroke-width="2.9"/>
+                <ellipse cx="38.8" cy="55.6" rx="4.6" ry="5.5" transform="rotate(-18 38.8 55.6)" fill="#FFFFFF" stroke="#00007A" stroke-width="2.9"/>
+                <ellipse cx="45.8" cy="60.2" rx="4.8" ry="5.8" transform="rotate(-18 45.8 60.2)" fill="#FFFFFF" stroke="#00007A" stroke-width="2.9"/>
+                <ellipse cx="53.2" cy="64.5" rx="4.8" ry="5.8" transform="rotate(-18 53.2 64.5)" fill="#FFFFFF" stroke="#00007A" stroke-width="2.9"/>
+                <ellipse cx="60" cy="42" rx="53" ry="34.5" stroke="#00007A" stroke-width="3.4"/>
+              </g>
+            </svg>`;
+
+          const img = new Image();
+          const blob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+
+          img.onload = () => {
+            ctx.drawImage(img, 0, 0, size, size);
+            URL.revokeObjectURL(url);
+            resolve(canvas.toDataURL('image/png'));
+          };
+
+          img.onerror = () => {
+            URL.revokeObjectURL(url);
+            ctx.beginPath();
+            ctx.ellipse(size / 2, size / 2, size * 0.38, size * 0.25, 0, 0, Math.PI * 2);
+            ctx.fillStyle = '#14B8FF';
+            ctx.fill();
+            ctx.lineWidth = size * 0.03;
+            ctx.strokeStyle = '#00007A';
+            ctx.stroke();
+            resolve(canvas.toDataURL('image/png'));
+          };
+
+          img.src = url;
+        });
+      }
+
+      async function initPWAMetadata() {
+        try {
+          const [icon192, icon512, icon512Maskable] = await Promise.all([
+            renderMPIconToDataURL(192, false),
+            renderMPIconToDataURL(512, false),
+            renderMPIconToDataURL(512, true),
+          ]);
+
+          cachedIcon512DataURL = icon512;
+
+          const iconLink = document.getElementById('pwa-icon');
+          const appleIconLink = document.getElementById('pwa-apple-icon');
+          const manifestLink = document.getElementById('pwa-manifest');
+
+          if (iconLink) iconLink.href = icon192;
+          if (appleIconLink) appleIconLink.href = icon192;
+
+          const manifestObj = {
+            name: 'Mercado pago',
+            short_name: 'Mercado pago',
+            start_url: '.',
+            display: 'standalone',
+            orientation: 'portrait',
+            background_color: '#FFFFFF',
+            theme_color: '#FFFFFF',
+            icons: [
+              {
+                src: icon192,
+                sizes: '192x192',
+                type: 'image/png',
+                purpose: 'any',
+              },
+              {
+                src: icon512,
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'any',
+              },
+              {
+                src: icon512Maskable,
+                sizes: '512x512',
+                type: 'image/png',
+                purpose: 'maskable',
+              },
+            ],
+          };
+
+          const manifestBlob = new Blob([JSON.stringify(manifestObj)], {
+            type: 'application/manifest+json',
+          });
+          if (manifestLink) {
+            manifestLink.href = URL.createObjectURL(manifestBlob);
+          }
+        } catch (err) {
+          // Silencioso en entornos restringidos
+        }
+
+        // Registro seguro del Service Worker complementario
+        if ('serviceWorker' in navigator) {
+          try {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          } catch (err) {
+            // Silencioso si se abre en preview o archivo local file://
+          }
+        }
+      }
+
+      function triggerFileDownload(blobOrDataUrl, filename, isDataUrl = false) {
+        const a = document.createElement('a');
+        const url = isDataUrl ? blobOrDataUrl : URL.createObjectURL(blobOrDataUrl);
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        if (!isDataUrl) {
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        }
+      }
+
+      // Capturar evento nativo beforeinstallprompt
+      const modalPwaInstall = document.getElementById('modal-pwa-install');
+      const btnPwaNativeInstall = document.getElementById('btn-pwa-native-install');
+
+      function updatePWAButtonVisibility() {
+        if (deferredInstallPrompt) {
+          btnPwaNativeInstall.classList.remove('hidden');
+          btnPwaNativeInstall.classList.add('flex');
+        } else {
+          btnPwaNativeInstall.classList.add('hidden');
+          btnPwaNativeInstall.classList.remove('flex');
+        }
+      }
+
+      function openPWAInstallModal() {
+        updatePWAButtonVisibility();
+        modalPwaInstall.classList.remove('hidden');
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        updatePWAButtonVisibility();
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredInstallPrompt = null;
+        updatePWAButtonVisibility();
+        modalPwaInstall.classList.add('hidden');
+        showToast('Mercado pago instalada en tu dispositivo');
+      });
+
+      btnPwaNativeInstall.addEventListener('click', async () => {
+        if (!deferredInstallPrompt) return;
+        try {
+          deferredInstallPrompt.prompt();
+          const choice = await deferredInstallPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            showToast('Instalando Mercado pago...');
+          }
+          deferredInstallPrompt = null;
+          updatePWAButtonVisibility();
+          modalPwaInstall.classList.add('hidden');
+        } catch (err) {
+          showToast('Usá el menú del navegador para instalarla');
+        }
+      });
+
+      document.getElementById('btn-close-pwa-modal').addEventListener('click', () => {
+        modalPwaInstall.classList.add('hidden');
+      });
+
+      document.getElementById('modal-pwa-backdrop').addEventListener('click', () => {
+        modalPwaInstall.classList.add('hidden');
+      });
+
+      // Descargar manifest.json listo para hosting
+      document.getElementById('btn-download-manifest').addEventListener('click', () => {
+        const staticManifest = {
+          name: 'Mercado pago',
+          short_name: 'Mercado pago',
+          start_url: './',
+          display: 'standalone',
+          orientation: 'portrait',
+          background_color: '#FFFFFF',
+          theme_color: '#FFFFFF',
+          icons: [
+            {
+              src: './icon-512.png',
+              sizes: '192x192',
+              type: 'image/png',
+              purpose: 'any',
+            },
+            {
+              src: './icon-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'any maskable',
+            },
+          ],
+        };
+        const blob = new Blob([JSON.stringify(staticManifest, null, 2)], {
+          type: 'application/manifest+json',
+        });
+        triggerFileDownload(blob, 'manifest.json');
+        showToast('Archivo manifest.json descargado');
+      });
+
+      // Descargar sw.js listo para hosting / offline
+      document.getElementById('btn-download-sw').addEventListener('click', () => {
+        const swContent = `const CACHE_NAME = 'mercado-pago-pwa-v1';
+const ASSETS = ['./', './transferencia_mp.html', './index.html', './manifest.json', './icon-512.png'];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS).catch(() => {}))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+    )
+  );
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  event.respondWith(
+    caches.match(event.request).then((cached) =>
+      cached ||
+      fetch(event.request)
+        .then((response) => {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+          return response;
+        })
+        .catch(() => cached)
+    )
+  );
+});
+`;
+        const blob = new Blob([swContent], { type: 'application/javascript' });
+        triggerFileDownload(blob, 'sw.js');
+        showToast('Archivo sw.js descargado');
+      });
+
+      // Descargar icon-512.png oficial blanco con el logo
+      document.getElementById('btn-download-icon').addEventListener('click', async () => {
+        const dataUrl = cachedIcon512DataURL || (await renderMPIconToDataURL(512, false));
+        triggerFileDownload(dataUrl, 'icon-512.png', true);
+        showToast('Ícono icon-512.png descargado');
+      });
+
+      // -------------------------------------------------------------------
+      // 10. INICIALIZACIÓN DE LOGOS ESTÁTICOS, PWA Y VISTA INICIAL
+      // -------------------------------------------------------------------
+      document.getElementById('s3-card-mp-logo').innerHTML = getMPMonochromeWhiteSVG('w-[46px] h-[33px]');
+      document.getElementById('custom-alias-logo').innerHTML = getMPOvalColorSVG('w-[32px] h-[24px]');
+      document.getElementById('receipt-modal-mp-icon').innerHTML = getMPOvalColorSVG('w-[30px] h-[22px]');
+      document.getElementById('pwa-modal-app-icon').innerHTML = getMPOvalColorSVG('w-[40px] h-[30px]');
+
+      initPWAMetadata();
+      updateBalanceDisplays();
+      renderContacts();
+    })();
+  </script>
+</body>
+</html>
