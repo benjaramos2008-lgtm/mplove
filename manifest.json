@@ -1,15 +1,17 @@
 {
   "name": "Mercado pago",
   "short_name": "Mercado pago",
+  "description": "Prototipo de transferencias estilo Mercado Pago",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#FFFFFF",
   "theme_color": "#FFFFFF",
+  "orientation": "portrait",
   "icons": [
     {
       "src": "./icon-512.png",
-      "sizes": "192x192",
+      "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
@@ -17,7 +19,7 @@
       "src": "./icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "maskable"
     }
   ]
 }
